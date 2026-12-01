@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f5132">
 <title>Pagamento seguro</title>
+<link rel="stylesheet" href="/fdl-premium.css">
 <style>
 :root{--bg:#eef1f5;--card:#fff;--txt:#14181f;--mut:#566070;--brd:#d5dae1;--acc:#f97316;--acd:#c2570c;--grn:#16a34a;--grd:#128a3d;--blu:#1d4ed8;--red:#dc2626;--r:14px}
 *{box-sizing:border-box}
@@ -122,6 +123,17 @@ input:focus{outline:none;border-color:var(--blu)}
   <div id="erroFatal" class="card hide"></div>
 
   <div id="tela-form" class="hide">
+    <header class="fdl-only fdl-header">
+      <div class="fdl-brand"><span class="fdl-brand-mark" aria-hidden="true">F</span><span><strong>FÁBRICA DA LIMPEZA</strong><small>Área de pagamento oficial</small></span></div>
+      <span class="fdl-protected"><span aria-hidden="true">●</span> Pagamento seguro</span>
+    </header>
+    <section class="fdl-only fdl-hero" aria-label="Finalização da compra">
+      <div class="fdl-eyebrow">VOCÊ ESTÁ A UM PASSO DE COMEÇAR</div>
+      <h1>Sua linha de produtos de limpeza começa aqui.</h1>
+      <p>Garanta seu acesso ao Fábrica da Limpeza Premium e dê o próximo passo para produzir seus próprios produtos.</p>
+      <div class="fdl-hero-seal">✓ Acesso digital &nbsp;·&nbsp; 30 dias de garantia</div>
+    </section>
+    <div class="fdl-only fdl-steps" aria-label="Etapas da compra"><span><b>01</b> Confira</span><i aria-hidden="true"></i><span><b>02</b> Pague</span><i aria-hidden="true"></i><span><b>03</b> Acesse</span></div>
     <div class="card prod">
       <img id="pImg" alt="" class="hide">
       <div>
@@ -130,6 +142,9 @@ input:focus{outline:none;border-color:var(--blu)}
         <div class="price" id="pPreco"></div>
       </div>
     </div>
+
+    <div class="fdl-only fdl-valuebar"><span><strong>✓</strong> Garantia de 30 dias</span><span><strong>✓</strong> Instruções no e-mail da compra</span><span><strong>✓</strong> Mercado Pago</span></div>
+    <section class="fdl-only fdl-access" aria-label="Como receber seu acesso"><span class="fdl-access-icon" aria-hidden="true">✉</span><div><strong>Seu acesso, sem complicação</strong><p>Alguns minutos após a confirmação do pagamento, enviamos as instruções para o <b>e-mail usado nesta compra</b>. Depois, basta acessar <a href="https://fabricadalimpeza.luverisgroup.com.br/" target="_blank" rel="noopener noreferrer">fabricadalimpeza.luverisgroup.com.br</a> e informar esse mesmo e-mail.</p></div></section>
 
     <div class="card">
       <div class="step"><span class="n">1</span> Seus dados</div>
@@ -196,6 +211,7 @@ input:focus{outline:none;border-color:var(--blu)}
     </div>
 
     <div class="foot">
+      <div class="fdl-only fdl-seller"><span class="fdl-seller-mark" aria-hidden="true">F</span><span><strong>Fábrica da Limpeza</strong><small>Responsável técnico: João Silva <span aria-hidden="true">·</span> Administrativo: Luiz Miranda</small></span></div>
       <b>Luveris Mídia</b><br>
       53.168.292 LUIZ FELIPE CORREA MIRANDA · CNPJ 53.168.292/0001-32<br>
       Dúvidas? Fale conosco pelo <a id="waFoot" href="https://wa.me/5511955073898">WhatsApp (11) 95507-3898</a>
@@ -250,6 +266,7 @@ input:focus{outline:none;border-color:var(--blu)}
   var SEG=location.pathname.replace(/^\/|\/$/g,'').split('/'), QS=new URLSearchParams(location.search);
   var PID=SEG[0]||QS.get('p')||'';
   var ITEM=(SEG[1]||QS.get('i')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'');
+  if(PID==='fdl'&&!ITEM)document.body.classList.add('theme-fdl');
   var CFG=null, mp=null, metodo='pix', fields={}, bin='', pmId='', orderId=null, polling=null, enviando=false, bumpsSel={}, saida=false, xoVisto=false, MAXP=3, parcOpc={};
   var $=function(id){return document.getElementById(id)};
   var brl=function(v){return 'R$ '+Number(v).toFixed(2).replace('.',',')};
