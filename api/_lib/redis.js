@@ -2,7 +2,31 @@
 const URL_ = () => process.env.KV_REST_API_URL;
 const TOKEN = () => process.env.KV_REST_API_TOKEN;
 
+// In Preview every Redis key is isolated, including permissions and queue locks.
+// Reject unreviewed commands rather than risk reaching a production key.
+function comandosPreview(args) {
+  if (!Array.isArray(args) || !args.length) throw new Error('Comando Redis inválido');
+  const copy = args.slice();
+  const op = String(copy[0]).toUpperCase();
+  const prefix = 'teste_luveris:';
+  const key = k => {
+    if (typeof k !== 'string' || !k) throw new Error('Chave Redis inválida');
+    return prefix + k;
+  };
+  const simples = ['GET','SET','LRANGE','LPUSH','INCR','EXPIRE','ZINCRBY','ZCARD','ZREVRANGE','ZREMRANGEBYRANK'];
+  if (simples.includes(op)) copy[1] = key(copy[1]);
+  else if (op === 'DEL') {
+    if (copy.length < 2) throw new Error('DEL sem chaves');
+    for (let i=1;i<copy.length;i++) copy[i]=key(copy[i]);
+  } else if (op === 'EVAL') {
+    if (copy[1] !== LUA || String(copy[2]) !== '1') throw new Error('Lua não autorizado no Preview');
+    copy[3]=key(copy[3]);
+  } else throw new Error('Comando Redis não permitido no Preview: '+op);
+  return copy;
+}
+
 export async function cmd(args) {
+  if (process.env.VERCEL_ENV === 'preview') args = comandosPreview(args);
   const r = await fetch(URL_(), {
     method: 'POST',
     headers: { Authorization: `Bearer ${TOKEN()}`, 'Content-Type': 'application/json' },
