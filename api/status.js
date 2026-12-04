@@ -16,7 +16,7 @@ export default async function handler(req,res){
   try{
    const id=await cmd(['GET','chk_resume:'+token]);if(!id)return res.status(404).end();
    const raw=await cmd(['GET','chk_order:'+id]);if(!raw)return res.status(404).end();
-   const reg=JSON.parse(raw);if(reg.retomada!==token||!['fdl','ap'].includes(reg.produto)||reg.produto!==String(req.query.produto||'fdl')||reg.avulso)return res.status(404).end();
+   const reg=JSON.parse(raw);if(reg.retomada!==token||!['fdl','ap'].includes(reg.produto)||reg.produto!==String(req.query.produto||'fdl')||!['','form'].includes(reg.avulso||'')||String(req.query.item||'')!==(reg.avulso||''))return res.status(404).end();
    const {ok,data}=await mpFetch('/v1/orders/'+encodeURIComponent(id));if(!ok)return res.status(503).end();
    const status=statusSimples(data);if(status==='falhou'||status==='reembolsado')return res.status(410).end();
    if(status==='aprovado')await processarPedido(id);

@@ -168,7 +168,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
       <input id="nome" type="text" autocomplete="given-name" autocapitalize="words" placeholder="Como podemos te chamar?">
       <label for="email">Seu e-mail</label>
       <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="exemplo@email.com">
-      <div class="warn" id="emailDica" style="display:none;margin-top:8px"></div><div id="waOpt" class="hide"><label for="waConsent" class="wa-opt"><input type="checkbox" id="waConsent"> Quero receber meu acesso e, se necessário, um único lembrete de pagamento pelo WhatsApp do suporte do João. Opcional.</label><div id="waNumberBox" class="hide"><label for="waNumber">Seu WhatsApp com DDD</label><input id="waNumber" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(21) 99999-9999" maxlength="20"><p style="margin:7px 0 0;font-size:13px;line-height:1.45;color:#43584b">🔒 Respeitamos sua privacidade, conforme a LGPD (Lei nº 13.709/2018). Seu número será usado apenas para enviar o acesso ao curso e, se necessário, um único lembrete de pagamento. Não enviamos propagandas nem spam.</p></div></div>
+      <div class="warn" id="emailDica" style="display:none;margin-top:8px"></div><div id="waOpt" class="hide"><label for="waConsent" class="wa-opt"><input type="checkbox" id="waConsent"> Quero receber a confirmação do pedido, o acesso e, se necessário, um único lembrete de pagamento pelo WhatsApp do suporte do João. Opcional.</label><div id="waNumberBox" class="hide"><label for="waNumber">Seu WhatsApp com DDD</label><input id="waNumber" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(21) 99999-9999" maxlength="20"><p style="margin:7px 0 0;font-size:13px;line-height:1.45;color:#43584b">🔒 Respeitamos sua privacidade, conforme a LGPD (Lei nº 13.709/2018). Seu número será usado apenas para comunicações do seu pedido, envio do acesso ao curso e, se necessário, um único lembrete de pagamento. Não enviamos propagandas nem spam.</p></div></div>
     </div>
 
     <div class="card">
@@ -443,7 +443,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     if(nome.length<2){erro('Digite o seu primeiro nome.');$('nome').focus();return}
     var email=validaEmail(); if(!email)return;
     var corpo={produto:PID,avulso:ITEM,bumps:Object.keys(bumpsSel).filter(function(k){return bumpsSel[k]}),nome:nome,email:email,metodo:metodo,saida:saida,fbp:cookie('_fbp'),fbc:fbcVal(),atrib:ATR};
-    if(['fdl','ap'].includes(PID)&&!ITEM&&CFG.whatsapp&&$('waConsent').checked){var tel=$('waNumber').value.replace(/\D/g,'');if(!/^(?:55)?[1-9]\d9\d{8}$/.test(tel)){erro('Confira o WhatsApp com DDD ou desmarque a opção.');$('waNumber').focus();return}corpo.whatsapp=tel;corpo.waConsent=true;}
+    if(['fdl','ap'].includes(PID)&&(!ITEM||ITEM==='form')&&CFG.whatsapp&&$('waConsent').checked){var tel=$('waNumber').value.replace(/\D/g,'');if(!/^(?:55)?[1-9]\d9\d{8}$/.test(tel)){erro('Confira o WhatsApp com DDD ou desmarque a opção.');$('waNumber').focus();return}corpo.whatsapp=tel;corpo.waConsent=true;}
     enviando=true;$('btnPagar').disabled=true;var txt=$('btnPagar').textContent;$('btnPagar').textContent='Aguarde...';
     try{
       if(metodo==='card'){
@@ -461,7 +461,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
       try{if(window.fbq&&CFG.pixelId)fbq('init',CFG.pixelId,{em:email,fn:(nome||'').split(' ')[0].toLowerCase()})}catch(e){}
       evento('AddPaymentInfo',{value:total(),currency:'BRL'},{email:email,nome:nome});
       window._email=email;window._paidValue=d.valor;
-      if(['fdl','ap'].includes(PID)&&!ITEM&&d.retomada){try{sessionStorage.setItem(PID+'_retomada',d.retomada)}catch(e){}}
+      if(['fdl','ap'].includes(PID)&&(!ITEM||ITEM==='form')&&d.retomada){try{sessionStorage.setItem(PID+'_'+ITEM+'_retomada',d.retomada)}catch(e){}}
       if(d.status==='aprovado'){sucesso(email);return}
       if(d.pix){
         if(['fdl','ap'].includes(PID)&&!ITEM){$('tela-pix').querySelector('h1').textContent='Falta apenas um passo!';$('btnCopiar').classList.remove('hide');$('tela-pix').querySelector('details').classList.remove('hide');$('tela-pix').querySelector('.steps').classList.remove('hide');$('tela-pix').querySelector('.recb').classList.remove('hide');$('qrImg').classList.remove('hide');} $('pixValor').textContent=brl(d.valor);$('pixCodigo').textContent=d.pix.copiaECola; $('btnCopiar').disabled=false;$('btnCopiar').textContent='📋 Copiar código Pix';$('pixStatus').innerHTML='<span class="wait"></span><b>Aguardando o pagamento...</b>';if($('pixRenew'))$('pixRenew').classList.add('hide');
@@ -473,10 +473,10 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     }finally{enviando=false;$('btnPagar').disabled=false;$('btnPagar').textContent=txt}
   }
 
-  function limpaRetomada(){if(!['fdl','ap'].includes(PID)||ITEM)return;try{sessionStorage.removeItem(PID+'_retomada')}catch(e){} if(location.hash.indexOf('#pedido=')===0)history.replaceState(null,'',location.pathname+location.search)}
+  function limpaRetomada(){if(!['fdl','ap'].includes(PID)||(ITEM&&ITEM!=='form'))return;try{sessionStorage.removeItem(PID+'_'+ITEM+'_retomada')}catch(e){} if(location.hash.indexOf('#pedido=')===0)history.replaceState(null,'',location.pathname+location.search)}
   var consultando=false;
   async function consultaPedido(){if(!orderId||consultando)return;consultando=true;try{var r=await fetch('/api/status?id='+encodeURIComponent(orderId)),d=await r.json();if(d.status==='aprovado'){clearInterval(polling);limpaRetomada();sucesso(window._email)}else if(d.status==='falhou'){clearInterval(polling);limpaRetomada();if(['fdl','ap'].includes(PID)&&!ITEM&&$('pixRenew')){$('pixRenew').classList.remove('hide');$('btnCopiar').disabled=true;$('pixStatus').textContent='Pix não está mais disponível.'}else{show('tela-form');erro('O pagamento não foi concluído. Tente de novo.')}}}catch(e){}finally{consultando=false}}
-  async function retomar(){if(!['fdl','ap'].includes(PID)||ITEM)return;var token=location.hash.indexOf('#pedido=')===0?location.hash.slice(8):'';try{token=token||sessionStorage.getItem(PID+'_retomada')||''}catch(e){}if(!/^[a-f0-9-]{36}$/.test(token))return;try{var r=await fetch('/api/status?retomar='+encodeURIComponent(token)+'&produto='+encodeURIComponent(PID),{cache:'no-store'});if(r.status===404||r.status===410){limpaRetomada();return}if(!r.ok)return;var d=await r.json();orderId=d.id;window._email=d.email;window._paidValue=d.valor;$('email').value=d.email;$('nome').value=d.nome||'';bumpsSel={};(d.bumps||[]).forEach(function(k){bumpsSel[k]=true});document.querySelectorAll('#bumps .bump').forEach(function(el,i){var selected=!!bumpsSel[CFG.produto.bumps[i].id];el.querySelector('input').checked=selected;el.classList.toggle('sel',selected)});atualiza();try{sessionStorage.setItem(PID+'_retomada',token)}catch(e){}if(location.hash.indexOf('#pedido=')===0)history.replaceState(null,'',location.pathname+location.search);if(d.status==='aprovado'){limpaRetomada();sucesso(d.email);return}if(d.status==='pendente'&&d.pix){$('pixStatus').innerHTML='<span class="wait"></span><b>Aguardando o pagamento...</b>';$('pixValor').textContent=brl(d.valor);$('pixCodigo').textContent=d.pix.copiaECola;$('qrImg').src='data:image/png;base64,'+d.pix.qrBase64;show('tela-pix');iniciaPolling()}}catch(e){}}
+  async function retomar(){if(!['fdl','ap'].includes(PID)||(ITEM&&ITEM!=='form'))return;var token=location.hash.indexOf('#pedido=')===0?location.hash.slice(8):'';try{token=token||sessionStorage.getItem(PID+'_'+ITEM+'_retomada')||''}catch(e){}if(!/^[a-f0-9-]{36}$/.test(token))return;try{var r=await fetch('/api/status?retomar='+encodeURIComponent(token)+'&produto='+encodeURIComponent(PID)+'&item='+encodeURIComponent(ITEM),{cache:'no-store'});if(r.status===404||r.status===410){limpaRetomada();return}if(!r.ok)return;var d=await r.json();orderId=d.id;window._email=d.email;window._paidValue=d.valor;$('email').value=d.email;$('nome').value=d.nome||'';bumpsSel={};(d.bumps||[]).forEach(function(k){bumpsSel[k]=true});document.querySelectorAll('#bumps .bump').forEach(function(el,i){var selected=!!bumpsSel[CFG.produto.bumps[i].id];el.querySelector('input').checked=selected;el.classList.toggle('sel',selected)});atualiza();try{sessionStorage.setItem(PID+'_'+ITEM+'_retomada',token)}catch(e){}if(location.hash.indexOf('#pedido=')===0)history.replaceState(null,'',location.pathname+location.search);if(d.status==='aprovado'){limpaRetomada();sucesso(d.email);return}if(d.status==='pendente'&&d.pix){$('pixStatus').innerHTML='<span class="wait"></span><b>Aguardando o pagamento...</b>';$('pixValor').textContent=brl(d.valor);$('pixCodigo').textContent=d.pix.copiaECola;$('qrImg').src='data:image/png;base64,'+d.pix.qrBase64;show('tela-pix');iniciaPolling()}}catch(e){}}
   function iniciaPolling(){
     var t0=Date.now();
     clearInterval(polling);
@@ -531,8 +531,8 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     var av=CFG.produto.avulso;
     if(av&&av.whatsapp){
       $('okPassos').innerHTML='<li>Toque no botão abaixo e fale com o João no WhatsApp</li><li>Ele vai preparar o seu material e enviar para você</li>';
-      $('btnApp').textContent='Chamar o João no WhatsApp';
-      $('btnApp').href='https://wa.me/5511955073898?text='+encodeURIComponent(av.whatsapp);
+      if(ITEM==='form'&&['fdl','ap'].includes(PID)){$('okPassos').innerHTML='<li>Abra o aplicativo e entre com o e-mail da compra.</li><li>Preencha o formulário na seção Fórmula Exclusiva.</li>';$('btnApp').textContent='Preencher formulário';$('btnApp').href=CFG.produto.appUrl+'?view=exclusiva';}else{$('btnApp').textContent='Chamar o João no WhatsApp';
+      $('btnApp').href='https://wa.me/5511955073898?text='+encodeURIComponent(av.whatsapp);}
     }else if(av&&av.id==='pacote'){
       $('okPassos').innerHTML='<li>Abra o seu aplicativo normalmente</li><li>Entre com este e-mail:<br><b>'+esc(email)+'</b></li>'+(av.zap?'<li>Para a Fórmula Exclusiva, fale com o João no WhatsApp: <a href="https://wa.me/5511955073898?text='+encodeURIComponent(av.zap)+'" style="color:inherit;font-weight:800">toque aqui</a></li>':'');
     }else if(av){
@@ -666,7 +666,8 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     $('tab-pix').onclick=function(){setMetodo('pix')};$('tab-card').onclick=function(){setMetodo('card')};
     xoInit();$('btnPagar').onclick=pagar;$('btnCopiar').onclick=copiar;$('ccpf').addEventListener('input',maskCpf);
     setMetodo('pix');
-    if(fdlCro){$('btnCopiar').disabled=false;retomar();document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('tela-pix').classList.contains('hide'))consultaPedido()})}
+    if(ITEM==='form'&&['fdl','ap'].includes(PID)&&CFG.whatsapp){$('waOpt').classList.remove('hide');$('waConsent').onchange=function(){$('waNumberBox').classList.toggle('hide',!this.checked)};} 
+    if(fdlCro||(['fdl','ap'].includes(PID)&&ITEM==='form')){$('btnCopiar').disabled=false;retomar();document.addEventListener('visibilitychange',function(){if(!document.hidden&&!$('tela-pix').classList.contains('hide'))consultaPedido()})}
   }
   init();
 })();

@@ -9,3 +9,5 @@
 - Futuros lotes: instrumentação de latência, fila de recuperação Resend/dashboard sem alterar contrato atual, idempotência estável de criação de pedidos, métricas por sessão e provas sociais autorizadas.
 
 - Auto Pro: 80 fórmulas em 5 categorias, 25 Linha Pesada, 51 insumos, acesso vitalício conforme PV; identidade grafite/laranja. Validar links e instalação do app. Lembrete e entrega personalizados por produto; retomar Pix somente na rota correspondente. Testar ambos com mesmo número de suporte, sem misturar pedidos.
+
+- Confirmação Pix com link seguro e app; CHECKOUT_PEDIDO_EMAIL=1 habilita novos e-mails; Preview exige WA_TEST_EMAIL autorizado. Fórmula Exclusiva: mensagem própria 60s após aceitação da entrega principal em cada canal; compra avulsa recebe formulário na entrega única. Links ?view=exclusiva dependem das branches de revisão dos apps. Homologar tudo junto. Fluxo de solicitação existente preservado.

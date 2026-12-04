@@ -34,14 +34,14 @@ ${suporte ? 'Garantia de 30 dias · ' : ''}Reembolso, pagamento e demais assunto
 </table></td></tr></table></body></html>`;
 }
 
-async function resend(p, to, subject, html, text, agendarEm = '') {
+async function resend(p, to, subject, html, text, agendarEm = '', idem = '') {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { enviado: false, motivo: 'resend não configurado' };
   const body = { from: process.env.EMAIL_FROM || p.emailFrom, to: [to], subject, html, text };
   body.reply_to = process.env.EMAIL_REPLY_TO || CONTATO;
   if (agendarEm) body.scheduled_at = agendarEm; // ISO 8601; o Resend aceita até 30 dias à frente
   const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(idem?{'Idempotency-Key':idem}:{}) }, body: JSON.stringify(body),
   });
   if (!r.ok) { console.error('resend falhou', r.status, await r.text().catch(() => '')); return { enviado: false, motivo: `HTTP ${r.status}` }; }
   const j = await r.json().catch(() => ({}));
@@ -72,6 +72,7 @@ ${soZap ? '' : `<p style="color:#8b95a1;font-size:14px;line-height:1.7">Para ace
 <p style="color:#8b95a1;font-size:13px">Este e-mail é sua chave de acesso. Guarde-o com cuidado.</p>
 <div style="text-align:center;margin:28px 0"><a href="${esc(appUrl)}" style="display:inline-block;background:${p.cor};color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px">Acessar agora</a></div>`}`;
   for (const b of comZap) {
+    if(b.flag==='form'&&['fdl','ap'].includes(reg.produto)){const link=new URL(p.appUrl);link.searchParams.set('view','exclusiva');miolo+=`<div style="border-top:1px solid #1e2530;padding-top:20px"><p style="color:#fff"><b>Fórmula Exclusiva</b></p><p style="color:#aab3bd">Entre com o e-mail da compra e preencha o formulário de solicitação.</p><a style="color:${p.cor}" href="${esc(link.href)}">Preencher formulário</a></div>`;continue;}
     miolo += `<div style="border-top:1px solid #1e2530;padding-top:20px;margin-top:8px">
 <p style="color:#f2f4f6;font-size:15px"><b>${esc(b.nome)}</b></p>
 <p style="color:#8b95a1;font-size:14px;line-height:1.7">Seu pedido foi confirmado! Entre em contato pelo WhatsApp para enviar as informações e iniciamos o desenvolvimento.</p>
@@ -91,7 +92,7 @@ ${soZap ? '' : `<p style="color:#8b95a1;font-size:14px;line-height:1.7">Para ace
   const text = `Olá${nomeCli ? ', ' + nomeCli : ''}! Seu pagamento foi confirmado (${comprados.join(', ')}).\n` +
     (soZap ? '' : `Acesse ${appUrl} e faça login com o e-mail: ${reg.email}\n`) +
     (!av && p.upsell ? textoUpsell(p, reg, Date.now() + (upgDe(p).janelaH || 72) * 3600 * 1000, 'upg_entrega') : '') +
-    comZap.map((b) => `\n${b.nome}: envie as informações pelo WhatsApp ${WA}\n`).join('') +
+    comZap.map((b) => b.flag==='form'&&['fdl','ap'].includes(reg.produto)?`\nFórmula Exclusiva: acesse ${p.appUrl}?view=exclusiva com o e-mail da compra e preencha o formulário.\n`:`\n${b.nome}: envie as informações pelo WhatsApp ${WA}\n`).join('') +
     `\n30 dias de garantia. Dúvidas técnicas: WhatsApp do especialista (João Silva) (11) 95507-3898. Reembolso e demais assuntos: ${CONTATO}.\nResponsável técnico: João Silva - Responsável administrativo e financeiro: Luiz Felipe Correa Miranda - CNPJ 53.168.292/0001-32`;
   const titulo = 'Acesso Liberado!';
   void comApp;
@@ -310,4 +311,20 @@ export async function enviarAvisoAdmin(produtoId, subject, html, text) {
   const p = PRODUTOS[produtoId];
   if (!to || !p) return { enviado: false, motivo: 'EXCLUSIVA_AVISO_EMAIL não definido' };
   return resend(p, to, subject, html, text);
+}
+
+export async function enviarPedidoRecebido(reg,id,link,vence){
+ const p=PRODUTOS[reg.produto];if(!p)return {enviado:false};
+ const nome=primeiroNome(reg.nome)||'cliente', valor=Number(reg.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), itens=(reg.itens||[]).map(x=>x.nome).filter(Boolean);
+ const resumo=itens.length?itens:[p.nome];
+ const miolo=`<p style="color:#f2f4f6">Olá, ${esc(nome)}! Recebemos seu pedido. Falta apenas confirmar o pagamento.</p><p style="color:#f2f4f6">Pedido: ${esc(id)}<br>${resumo.map(esc).join('<br>')}<br>Total: <b>${esc(valor)}</b><br>Status: aguardando pagamento</p><div style="text-align:center;margin:24px"><a href="${esc(link)}" style="display:inline-block;background:${p.cor};color:#fff;padding:14px 24px;text-decoration:none;border-radius:10px;font-weight:bold">Finalizar meu pagamento</a></div><p style="color:#aab3bd">Pix válido por 2 horas a partir da emissão, com vencimento previsto para ${esc(vence)} (Brasília). Abra o link, copie o Pix e pague no app do banco.</p><p style="color:#aab3bd">Recebedor: Luiz Felipe Correa Miranda, sócio e responsável administrativo e financeiro.</p><p style="color:#f2f4f6">Após a aprovação, acesse o <a style="color:${p.cor}" href="${esc(p.appUrl)}">aplicativo</a> com o e-mail ${esc(reg.email)}. Seu conteúdo será liberado automaticamente.</p>`;
+ const txt=`Olá, ${nome}! Pedido ${id}: ${resumo.join(', ')}. Total ${valor}. Aguardando pagamento. Pague em ${link}. Pix válido por 2 horas; vencimento previsto ${vence} (Brasília). Recebedor: Luiz Felipe, responsável administrativo e financeiro. Após aprovação acesse ${p.appUrl} com ${reg.email}. Suporte João Silva: ${WA}.`;
+ return resend(p,reg.email,'Recebemos seu pedido — '+p.nome,moldura(p,'Pedido recebido!',p.nome,miolo),txt,'','pedido-'+id);
+}
+export async function enviarExclusivaSeparada(reg,id){
+ const p=PRODUTOS[reg.produto];if(!p)return {enviado:false};
+ const link=new URL(p.appUrl);link.searchParams.set('view','exclusiva');
+ const nome=primeiroNome(reg.nome)||'cliente';
+ const miolo=`<p style="color:#f2f4f6">Olá, ${esc(nome)}! Seu pagamento foi confirmado e você adquiriu a Fórmula Exclusiva.</p><p style="color:#aab3bd">Vamos desenvolver de 3 a 5 fórmulas personalizadas. Entre com o e-mail da compra e preencha o formulário. Prazo de até 5 dias úteis após o recebimento das informações necessárias.</p><p style="color:#f2f4f6">E-mail: ${esc(reg.email)}</p><div style="text-align:center;margin:24px"><a href="${esc(link.href)}" style="display:inline-block;background:${p.cor};color:#fff;padding:14px 24px;text-decoration:none;border-radius:10px;font-weight:bold">Preencher formulário</a></div>`;
+ return resend(p,reg.email,'Fórmula Exclusiva — envie sua solicitação',moldura(p,'Sua Fórmula Exclusiva',p.nome,miolo),`Olá, ${nome}! Preencha seu formulário em ${link.href} usando ${reg.email}. Prazo: até 5 dias úteis após recebermos as informações necessárias. Suporte: ${WA}.`,'','exclusiva-'+id);
 }

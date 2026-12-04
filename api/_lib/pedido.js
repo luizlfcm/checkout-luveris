@@ -169,8 +169,10 @@ export async function processarPedido(orderId) {
         const r = await enviarEntrega(reg);
         console.log('pedido: e-mail de entrega', { orderId, enviado: r.enviado, motivo: r.motivo });
         if (!r.enviado) await cmd(['DEL', `chk_mail:${orderId}`]);
+        else if(['fdl','ap'].includes(reg.produto)&&!reg.avulso&&(reg.flags||[]).includes('form'))await cmd(['SET',`chk_mail_sent:${orderId}`,'1','EX','7776000']);
       } catch (e) { console.error('email entrega', e); await cmd(['DEL', `chk_mail:${orderId}`]).catch(() => {}); }
     }
+    if(['fdl','ap'].includes(reg.produto)&&!reg.avulso&&(reg.flags||[]).includes('form')&&await cmd(['GET',`chk_mail_sent:${orderId}`])==='1')await agendarWhatsApp(orderId,'exclusiva_email',60,reg.produto);
     if(reg.waConsent) await agendarWhatsApp(orderId,'entrega',0,reg.produto);
     await avisarDashboard('PURCHASE_APPROVED', orderId, reg, `chk_dash:${orderId}`);
   } else if (status === 'reembolsado') {

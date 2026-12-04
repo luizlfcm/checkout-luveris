@@ -57,6 +57,7 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({
       teste: !!precoTeste(), exclusivas: false, bf: { ...faixaBF(null) }, publicKey: process.env.MP_PUBLIC_KEY || '', pixelId: '',
+      whatsapp: a.id==='form'&&waAtivo(id),
       produto: { id, nome: a.titulo || a.nome, preco: precoMostrar, janela, precoSaida: 0, imagemSaida: '', appUrl: a.appUrl || p.appUrl, imagem: a.imagem || p.imagem || '', depoimentos: [], bumps: [], avulso: { id: a.id, whatsapp: a.whatsapp || '' } },
     });
   }

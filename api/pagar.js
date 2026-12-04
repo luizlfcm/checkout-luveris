@@ -44,7 +44,7 @@ export default async function handler(req, res) {
   const nomeBruto = String(b.nome || (b.card && b.card.nome) || '').replace(/[^\p{L}\s'.-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   const nome = nomeBruto.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, c) => a + c.toUpperCase());
 
-  const waOpt = ['fdl','ap'].includes(String(b.produto)) && !b.avulso && waAtivo(String(b.produto)) && b.waConsent===true;
+  const waOpt = ['fdl','ap'].includes(String(b.produto)) && (!b.avulso||b.avulso==='form') && waAtivo(String(b.produto)) && b.waConsent===true;
   const telefone = waOpt ? normalizaTelefone(b.whatsapp) : '';
   if (waOpt && !telefone) return res.status(400).json({error:'Confira o WhatsApp com DDD.'});
   const metodo = b.metodo === 'card' ? 'card' : 'pix';
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     url: String(req.headers.referer || '').slice(0, 250),
     criadoEm: new Date().toISOString(),
   };
-  const retomada = metodo==='pix' && ['fdl','ap'].includes(reg.produto) && !reg.avulso ? randomUUID() : '';
+  const retomada = metodo==='pix' && ['fdl','ap'].includes(reg.produto) && (!reg.avulso||reg.avulso==='form') ? randomUUID() : '';
   if(retomada) reg.retomada=retomada;
   await salvarRegistro(data.id, reg);
   if(retomada) await cmd(['SET','chk_resume:'+retomada,data.id,'EX','86400']);
@@ -126,8 +126,8 @@ export default async function handler(req, res) {
   }
 
   const pm = pay.payment_method || {};
-  await agendarRecuperacao(reg, 'pix', pm.qr_code || '');
-  if (reg.waConsent && retomada) await agendarWhatsApp(data.id, 'lembrete', 900, reg.produto); // vale para todos os produtos e links avulsos (RECUPERACAO=0 desliga)
+  if(retomada&&st==='pendente'&&pm.qr_code) await Promise.all([agendarRecuperacao(reg,'pix',pm.qr_code),agendarWhatsApp(data.id,'pedido_email',0,reg.produto),...(reg.waConsent?[agendarWhatsApp(data.id,'pedido',0,reg.produto),agendarWhatsApp(data.id,'lembrete',900,reg.produto)]:[])]);
+  else await agendarRecuperacao(reg,'pix',pm.qr_code||''); // vale para todos os produtos e links avulsos (RECUPERACAO=0 desliga)
   return res.status(200).json({
     ok: true, id: data.id, status: 'pendente', valor: calc.valor, retomada,
     pix: { copiaECola: pm.qr_code || '', qrBase64: pm.qr_code_base64 || '', link: pm.ticket_url || '' },
