@@ -13,11 +13,13 @@ export async function agendarWhatsApp(id,tipo,segundos,produto){
  const emailJob=['pedido_email','exclusiva_email'].includes(tipo);
  if(emailJob?(!['fdl','ap'].includes(produto)||process.env.CHECKOUT_PEDIDO_EMAIL!=='1'):!waAtivo(produto))return;
  const token=env('QSTASH_TOKEN'),dest=env('WA_JOB_URL'),secret=env('WA_JOB_SECRET');
+ const qstash=(env('QSTASH_URL')||'https://qstash.upstash.io').replace(/\/+$/,'');
+ const bypass=process.env.VERCEL_ENV==='production'?'':env('WA_VERCEL_BYPASS');
  if(!token||!/^https:\/\//.test(dest)||!secret){console.warn('wa: fila não configurada');return}
  const k='chk_wa_job:'+tipo+':'+id;
  try{
   if(!await cmd(['SET',k,'1','NX','EX','7776000']))return;
-  const r=await fetch('https://qstash.upstash.io/v2/publish/'+dest,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Forward-Authorization':'Bearer '+secret,...(segundos>0?{'Upstash-Delay':segundos+'s'}:{})},body:JSON.stringify({id,tipo}),signal:AbortSignal.timeout(4000)});
+  const r=await fetch(qstash+'/v2/publish/'+dest,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Forward-Authorization':'Bearer '+secret,...(bypass?{'Upstash-Forward-x-vercel-protection-bypass':bypass}:{}),...(segundos>0?{'Upstash-Delay':segundos+'s'}:{})},body:JSON.stringify({id,tipo}),signal:AbortSignal.timeout(4000)});
   if(!r.ok)throw Error('fila HTTP '+r.status);
  }catch(e){await cmd(['DEL',k]).catch(()=>{});console.error('wa: falha fila',e.message)}
 }
