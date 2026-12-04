@@ -28,7 +28,7 @@ function moldura(p, titulo, subtitulo, miolo, suporte = true, zapTexto = '') {
 <p style="color:#f2f4f6;font-size:15px;font-weight:700;margin:0 0 2px">Responsável técnico: João Silva</p>
 <p style="color:#aab3bd;font-size:12px;margin:0 0 20px">Engenheiro Químico · responsável pelo conteúdo de ${esc(p.nome)}</p>
 <img src="${LOGO}" width="76" height="76" alt="Luveris Mídia" style="display:block;margin:0 auto 8px;border-radius:10px">
-<p style="color:#6b7683;font-size:10.5px;line-height:1.6;margin:0">53.168.292 LUIZ FELIPE CORREA MIRANDA · CNPJ 53.168.292/0001-32<br>
+<p style="color:#6b7683;font-size:10.5px;line-height:1.6;margin:0">Responsável administrativo e financeiro: Luiz Felipe Correa Miranda<br>53.168.292 LUIZ FELIPE CORREA MIRANDA · CNPJ 53.168.292/0001-32<br>
 ${suporte ? 'Garantia de 30 dias · ' : ''}Reembolso, pagamento e demais assuntos:<br>
 <a href="mailto:${CONTATO}" style="color:#6b7683">${CONTATO}</a></p></td></tr>
 </table></td></tr></table></body></html>`;
@@ -92,7 +92,7 @@ ${soZap ? '' : `<p style="color:#8b95a1;font-size:14px;line-height:1.7">Para ace
     (soZap ? '' : `Acesse ${appUrl} e faça login com o e-mail: ${reg.email}\n`) +
     (!av && p.upsell ? textoUpsell(p, reg, Date.now() + (upgDe(p).janelaH || 72) * 3600 * 1000, 'upg_entrega') : '') +
     comZap.map((b) => `\n${b.nome}: envie as informações pelo WhatsApp ${WA}\n`).join('') +
-    `\n30 dias de garantia. Dúvidas técnicas: WhatsApp do especialista (João Silva) (11) 95507-3898. Reembolso e demais assuntos: ${CONTATO}.\nResponsável técnico: João Silva - 53.168.292 LUIZ FELIPE CORREA MIRANDA - CNPJ 53.168.292/0001-32`;
+    `\n30 dias de garantia. Dúvidas técnicas: WhatsApp do especialista (João Silva) (11) 95507-3898. Reembolso e demais assuntos: ${CONTATO}.\nResponsável técnico: João Silva - Responsável administrativo e financeiro: Luiz Felipe Correa Miranda - CNPJ 53.168.292/0001-32`;
   const titulo = 'Acesso Liberado!';
   void comApp;
   return resend(p, reg.email, `${pac ? 'Pacote' : av ? av.nome : p.nome} - Acesso liberado!`, moldura(p, titulo, pac ? comprados.join(' + ') : av ? av.nome : p.nome, miolo), text);
