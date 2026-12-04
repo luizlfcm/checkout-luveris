@@ -32,6 +32,12 @@ export async function executarWhatsApp(id,tipo){
  const {ok,data}=await mpFetch('/v1/orders/'+encodeURIComponent(id));if(!ok)throw Error('status MP indisponível');
  const status=String(data.status||'').toLowerCase(),det=String(data.transactions?.payments?.[0]?.status_detail||'').toLowerCase();
  const pago=['processed','accredited'].includes(status)||det==='accredited';
+ // The checkout requests PT2H per Pix payment. Prefer the provider's issuance/expiry timestamps when available.
+ const pay=data.transactions?.payments?.[0]||{};
+ const issued=[pay.created_date,pay.date_created,data.created_date,reg.criadoEm].map(v=>Date.parse(v||'')).find(Number.isFinite);
+ const expiry=[pay.date_of_expiration,pay.expiration_date].map(v=>Date.parse(v||'')).find(Number.isFinite) ?? (issued+120*60000);
+ const vence=Number.isFinite(expiry)?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(expiry)):'';
+ if(tipo==='lembrete'&&(!vence||expiry<=Date.now()))return 'pix vencido ou sem prazo';
  if(tipo==='entrega'&&!pago)return 'não aprovado';
  if(tipo==='lembrete'&&(pago||!['action_required','pending','created'].includes(status)||Date.now()-Date.parse(reg.criadoEm)>105*60000||!reg.retomada))return 'não pendente';
  // One reminder per recipient/product in four days, regardless of duplicate Pix orders; one delivery per approved order.
@@ -43,8 +49,8 @@ export async function executarWhatsApp(id,tipo){
  const link=checkout+'/fdl#pedido='+reg.retomada;
  const extras=(reg.itens||[]).map(x=>x.nome).filter(Boolean).join(', ');
  const texto=tipo==='lembrete'?
-  'Olá, '+nome+'! Aqui é o suporte do João Silva, responsável técnico pela Fábrica da Limpeza. Seu pagamento ainda consta em aberto. Se quiser concluir, acesse: '+link+'\nO pagamento é processado pelo Mercado Pago; Luiz Felipe é nosso sócio e responsável financeiro. Este é o número de suporte do João. Qualquer dúvida, pode chamar por aqui!':
-  'Olá, '+nome+'! Seja bem-vindo à Fábrica da Limpeza Premium! Seu pagamento foi confirmado e seu acesso está liberado.\nAcesse: '+PRODUTOS.fdl.appUrl+'\nEntre com o e-mail da compra: '+reg.email+'\n'+(extras?'Seu pedido: '+extras+'\n':'')+((reg.flags||[]).includes('form')?'Para a Fórmula Exclusiva, fale conosco por aqui para solicitar suas fórmulas.\n':'')+'As instruções também são enviadas ao seu e-mail. Este é o número de suporte do João Silva. Salve e chame por aqui sempre que precisar de ajuda com as fórmulas!';
+  '*[Mensagem automática]*\n\nOlá, '+nome+'! Aqui é o suporte do João Silva, responsável técnico pela Fábrica da Limpeza. Seu Pix ainda está em aberto. O código tem validade de 2 horas a partir da emissão, com vencimento previsto para '+vence+' (horário de Brasília).\n\nSe quiser concluir sua compra, acesse:\n'+link+'\n\nO pagamento é processado pelo Mercado Pago em nome de Luiz Felipe, nosso sócio e responsável financeiro.\n\nEste é o número de suporte do João. Qualquer dúvida, pode chamar por aqui!':
+  '*[Mensagem automática]*\n\nOlá, '+nome+'! Seja bem-vindo à Fábrica da Limpeza Premium! Seu pagamento foi confirmado e seu acesso está liberado.\nAcesse: '+PRODUTOS.fdl.appUrl+'\nEntre com o e-mail da compra: '+reg.email+'\n'+(extras?'Seu pedido: '+extras+'\n':'')+((reg.flags||[]).includes('form')?'Para a Fórmula Exclusiva, fale conosco por aqui para solicitar suas fórmulas.\n':'')+'As instruções também são enviadas ao seu e-mail. Este é o número de suporte do João Silva. Salve e chame por aqui sempre que precisar de ajuda com as fórmulas!';
  try{
   const r=await fetch(base+'/message/sendText/'+encodeURIComponent(inst),{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({number:reg.telefone,text:texto}),signal:AbortSignal.timeout(8000)});
   if(!r.ok){console.error('wa: envio falhou',tipo,r.status);await cmd(['SET',lock,'falha HTTP '+r.status,'EX',tipo==='lembrete'?'345600':'7776000']);return 'falha; revisar manualmente'}
