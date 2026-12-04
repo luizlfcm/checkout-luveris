@@ -61,11 +61,26 @@ export async function executarWhatsApp(id,tipo){
  const link=checkout+'/'+reg.produto+(reg.avulso?'/'+reg.avulso:'')+'#pedido='+reg.retomada;
  const formLink=new URL(produto.appUrl);formLink.searchParams.set('view','exclusiva');
  if(emailJob){try{const r=tipo==='pedido_email'?await enviarPedidoRecebido(reg,id,link,vence):await enviarExclusivaSeparada(reg,id);if(!r.enviado)throw Error('Resend não aceitou');await cmd(['SET',lock,'enviado','EX','7776000']);return 'enviado'}catch(e){await cmd(['DEL',lock]);throw e}}
- const extras=(reg.itens||[]).map(x=>x.nome).filter(Boolean).join(', ');
+ const itens=(reg.itens||[]).map(x=>x.nome).filter(Boolean);
+ const lista=(itens.length?itens:[reg.avulso==='form'?'Fórmula Exclusiva':nomeProduto]).map(n=>'✓ '+n).join('\n');
  const valor=Number(reg.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
- const texto=tipo==='pedido'?'*[Mensagem automática]*\n\nOlá, '+nome+'! Recebemos seu pedido!\nPedido: '+referencia+'\nProduto: '+(extras||nomeProduto)+'\nTotal: '+valor+'\nStatus: aguardando pagamento\n\nFinalize seu pagamento: '+link+'\nCopie o Pix e pague no aplicativo do seu banco. Validade de 2 horas após emissão, até '+vence+' (Brasília).\nRecebedor: Luiz Felipe Correa Miranda, responsável financeiro da Luveris.\n\nApós a aprovação, acesse '+produto.appUrl+' com o e-mail '+reg.email+'. Seu conteúdo será liberado automaticamente.\nEste é o número de suporte do João Silva. Qualquer dúvida, pode chamar!':tipo==='exclusiva'?'*[Mensagem automática]*\n\nOlá, '+nome+'! Você adquiriu a Fórmula Exclusiva. Pedido: '+referencia+'. Vamos desenvolver de 3 a 5 fórmulas personalizadas para seu negócio.\n\nPreencha o formulário: '+formLink.href+'\nEntre com o e-mail '+reg.email+'. Prazo de até 5 dias úteis após recebermos as informações necessárias. Qualquer dúvida, chame o suporte do João Silva.':tipo==='lembrete'?
-  '*[Mensagem automática]*\n\nOlá, '+nome+'! Aqui é o suporte do João Silva, responsável técnico pelo seu acesso à '+nomeProduto+'. Seu Pix ainda está em aberto. O código tem validade de 2 horas a partir da emissão, com vencimento previsto para '+vence+' (horário de Brasília).\n\nSe quiser concluir sua compra, acesse:\n'+link+'\n\nO pagamento é processado pelo Mercado Pago em nome de Luiz Felipe, nosso sócio e responsável administrativo e financeiro.\n\nEste é o número de suporte do João. Qualquer dúvida, pode chamar por aqui!':
-  '*[Mensagem automática]*\n\nOlá, '+nome+'! '+(reg.avulso==='form'?'Você adquiriu a Fórmula Exclusiva.':'Seja bem-vindo(a) ao seu acesso '+nomeProduto+'!')+' Seu pagamento foi confirmado e seu acesso está liberado.\nAcesse: '+produto.appUrl+'\nEntre com o e-mail da compra: '+reg.email+'\n'+'Pedido: '+referencia+'\n'+(extras?'Produtos: '+extras+'\n':'')+(reg.avulso==='form'?'Preencha o formulário: '+formLink.href+'\n':'')+'As instruções também são enviadas ao seu e-mail. Este é o número de suporte do João Silva. Salve e chame por aqui sempre que precisar de ajuda com as fórmulas!';
+ const cab='[Mensagem automática]', sep='────────────', saudacao='Olá, '+nome+'!';
+ const rodape='Qualquer dúvida, estamos à disposição por aqui!\n\n*Equipe Luveris Digital*\nSuporte técnico — João Silva';
+ const recebedor='🔒 *Recebedor do Pix:* Luiz Felipe Correa Miranda, responsável financeiro da Luveris Digital. Pagamento processado pelo Mercado Pago.';
+ const prazo='⏳ Pix válido por 2 horas após emissão, até '+vence+' (Brasília).';
+ const resumo=['📋 *Resumo do pedido*','*Pedido:* '+referencia,lista,'*Total:* '+valor].join('\n');
+ let texto;
+ if(tipo==='pedido'){
+  texto=[cab,'✅ *Pedido recebido!*',saudacao+' Obrigado pela confiança. Falta apenas um passo para liberar seu acesso.',sep,resumo+'\n🟡 Aguardando pagamento',sep,'💳 *Finalize seu pagamento*\n'+link,'Copie o Pix e pague no app do seu banco.\n'+prazo,recebedor,sep,'📲 *Como acessar seu conteúdo?*\nApós a aprovação, seu acesso será liberado automaticamente e enviado ao seu e-mail.\n'+produto.appUrl+'\n*E-mail de acesso:* '+reg.email,rodape].join('\n\n');
+ }else if(tipo==='lembrete'){
+  texto=[cab,'🟡 *Seu pedido está aguardando pagamento*',saudacao+' Passando para lembrar que seu Pix ainda está em aberto.',sep,'*Pedido:* '+referencia+'\n'+lista+'\n*Total:* '+valor, '💳 *Concluir pagamento*\n'+link,prazo,recebedor,'Após a aprovação, seu acesso será liberado automaticamente. Se já pagou, desconsidere esta mensagem.',rodape].join('\n\n');
+ }else if(tipo==='exclusiva'){
+  texto=[cab,'🧪 *Sua Fórmula Exclusiva*',saudacao+' Vamos desenvolver de 3 a 5 fórmulas personalizadas para o seu negócio.','*Pedido:* '+referencia,sep,'📋 *Envie sua solicitação*\n'+formLink.href,'Entre com o e-mail da compra:\n'+reg.email,'⏳ *Prazo:* até 5 dias úteis após recebermos as informações necessárias.',rodape].join('\n\n');
+ }else if(reg.avulso==='form'){
+  texto=[cab,'✅ *Pagamento confirmado!*',saudacao+' Obrigado pela confiança. Você adquiriu a Fórmula Exclusiva.',sep,resumo,sep,'🧪 *Envie sua solicitação*\n'+formLink.href,'Entre com o e-mail da compra:\n'+reg.email,'Vamos desenvolver de 3 a 5 fórmulas personalizadas. Prazo de até 5 dias úteis após recebermos as informações necessárias.','As instruções também são enviadas ao seu e-mail.',rodape].join('\n\n');
+ }else{
+  texto=[cab,'✅ *Pagamento confirmado! Seu acesso está liberado.*',saudacao+' Seja bem-vindo(a) ao '+nomeProduto+'!',sep,resumo,sep,'📲 *Acesse seu aplicativo*\n'+produto.appUrl,'*E-mail de acesso:*\n'+reg.email,'Entre com o mesmo e-mail usado na compra. As instruções também são enviadas ao seu e-mail.','Salve este número para receber suporte técnico quando precisar.',rodape].join('\n\n');
+ }
  try{
   const r=await fetch(base+'/message/sendText/'+encodeURIComponent(inst),{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({number:reg.telefone,text:texto,linkPreview:false}),signal:AbortSignal.timeout(8000)});
   if(!r.ok){console.error('wa: envio falhou',tipo,r.status);await cmd(['SET',lock,'falha HTTP '+r.status,'EX',tipo==='lembrete'?'345600':'7776000']);return 'falha; revisar manualmente'}
