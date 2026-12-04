@@ -202,10 +202,45 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
 .luveris-founders>div{min-width:0}
 .luveris-founders b{display:block;font-size:13px;line-height:1.35}
 .luveris-founders span{display:block;color:var(--mut);font-size:11.5px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
+
+/* CRO final: calm type hierarchy, visible total, clear feedback and mobile touch targets. */
+button,input,select{font-family:inherit}
+.field-error{font-size:13px;color:#b42318;margin:5px 0 0;font-weight:650;line-height:1.4}
+input[aria-invalid="true"]{border-color:#b42318;background:#fffafa}
+input,button,a,summary{scroll-margin-top:20px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
+.fdl-cro .summary-heading{font-size:16px;font-weight:800;margin-bottom:9px}
+.fdl-cro .installment-total{text-align:right;font-size:13px;color:var(--mut);margin-top:4px;font-weight:650}
+.fdl-cro .optional-tag{font-size:12px;font-weight:500;color:var(--mut);white-space:nowrap;margin-left:6px}
+.fdl-cro .aprov{border-bottom:1px solid var(--brd);padding-bottom:7px}
+.fdl-cro .pay-receiver{margin:12px 0 4px;font-size:13px;line-height:1.45;background:#f6f8f7;border-radius:8px;padding:9px 10px}
+.fdl-cro.ap-cro .pay-receiver{background:#f4f5f7}
+.fdl-cro .btn{box-shadow:0 2px 0 #0c6b2f,0 4px 10px rgba(22,163,74,.18);font-size:19px;font-weight:800}
+.fdl-cro .bump{box-shadow:none;border:1px solid #cddbd1}.fdl-cro.ap-cro .bump{border-color:#d4d9df}
+.fdl-cro .bump.sel{border:2px solid var(--grn);box-shadow:0 2px 8px rgba(22,163,74,.1)}
+.fdl-cro .bump.sel .bar{background:#e6f8ec;border-top-color:#bfe9cd}
+.fdl-cro .bump .bar{color:#145a32;font-weight:750}
+.fdl-cro .benefit-more summary,.fdl-cro details.howto summary,.fdl-cro .dep-details summary{min-height:44px;display:list-item;align-content:center}
+.fdl-cro .qr .steps{margin-top:8px}.fdl-cro .qr #pixCheck,.fdl-cro .qr #pixRenew{min-height:48px}
+.fdl-cro #btnCopiar{white-space:normal;line-height:1.25}
+.fdl-cro #pixStatus{font-size:15px}
+.fdl-cro #okEmail{overflow-wrap:anywhere}
+@media(max-width:600px){
+ .fdl-cro .benefit-quick{grid-template-columns:1fr 1fr}
+ .fdl-cro .benefit-quick li{font-size:14px}
+ .fdl-cro .benefit-more summary,.fdl-cro .benefit-terms{font-size:13px}
+ .fdl-cro .bump .bd{font-size:14px;line-height:1.4}
+ .fdl-cro .luveris-founders span{font-size:12px}
+ .fdl-cro .selo{font-size:12px;line-height:1.25}
+ .fdl-cro .foot{font-size:12px}
+ .fdl-cro .topbar{font-size:13px}
+ .fdl-cro .btn{min-height:56px;height:auto;padding:14px 9px;line-height:1.25}
+}
+@media(max-width:340px){.fdl-cro .benefit-quick{grid-template-columns:1fr}.fdl-cro .luveris-founders{grid-template-columns:1fr;gap:8px}}
 </style>
 </head>
 <body>
-<div class="topbar">🔒 Ambiente 100% seguro <span>•</span> Pagamento processado pelo <img src="/img/mp-logo.png" alt="Mercado Pago"></div>
+<div class="topbar">🔒 Pagamento protegido pelo <img src="/img/mp-logo.png" alt="Mercado Pago"></div>
 <div class="wrap">
   <div id="erroFatal" class="card hide"></div>
 
@@ -222,20 +257,20 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     
 
     <div class="card">
-      <div class="step"><span class="n">1</span> Seus dados</div>
-      <div class="warn">Confira seu e-mail: ele será usado para acessar o produto e receber as instruções.</div>
+      <div class="step"><span class="n">1</span> Seus dados de acesso</div>
+      <div class="warn">Use um e-mail que você acessa. É por ele que você receberá seu acesso.</div>
       <label for="nome">Seu primeiro nome</label>
-      <input id="nome" type="text" autocomplete="given-name" autocapitalize="words" placeholder="Como podemos te chamar?">
+      <input id="nome" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" placeholder="Ex.: Maria" aria-describedby="nomeErro"><div id="nomeErro" class="field-error hide" role="alert"></div>
       <label for="email">Seu e-mail</label>
-      <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="exemplo@email.com">
-      <div class="warn" id="emailDica" style="display:none;margin-top:8px"></div><div id="waOpt" class="hide"><label for="waConsent" class="wa-opt"><input type="checkbox" id="waConsent"> Receber confirmação, acesso e um lembrete de pagamento pelo WhatsApp (opcional).</label><div id="waNumberBox" class="hide"><label for="waNumber">Seu WhatsApp com DDD</label><input id="waNumber" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(21) 99999-9999" maxlength="20"><p style="margin:7px 0 0;font-size:13px;line-height:1.45;color:#43584b">🔒 Respeitamos sua privacidade, conforme a LGPD (Lei nº 13.709/2018). Seu número será usado apenas para comunicações do seu pedido, envio do acesso ao curso e, se necessário, um único lembrete de pagamento. Não enviamos propagandas nem spam.</p></div></div>
+      <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="exemplo@email.com" aria-describedby="emailErro"><div id="emailErro" class="field-error hide" role="alert"></div>
+      <div class="warn" id="emailDica" style="display:none;margin-top:8px"></div><div id="waOpt" class="hide"><label for="waConsent" class="wa-opt"><input type="checkbox" id="waConsent"> Receber confirmação, acesso e um lembrete de pagamento pelo WhatsApp (opcional).</label><div id="waNumberBox" class="hide"><label for="waNumber">Seu WhatsApp com DDD</label><input id="waNumber" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(21) 99999-9999" maxlength="20" aria-describedby="waNumberErro"><div id="waNumberErro" class="field-error hide" role="alert"></div><p style="margin:7px 0 0;font-size:13px;line-height:1.45;color:#43584b">🔒 Seu número será usado apenas para o pedido, acesso e um lembrete de pagamento, conforme a LGPD. Sem propagandas ou spam.</p></div></div>
     </div>
 
     <div class="card">
       <div class="step"><span class="n">2</span> Como prefere pagar?</div>
       <div class="tabs">
-        <button type="button" class="tab on" id="tab-pix">Pix<small>Aprovação na hora</small></button>
-        <button type="button" class="tab" id="tab-card">Cartão de crédito<small>Em até 3x</small></button>
+        <button type="button" class="tab on" id="tab-pix" aria-pressed="true">Pix<small>Sem CPF</small></button>
+        <button type="button" class="tab" id="tab-card" aria-pressed="false">Cartão de crédito<small>Em até 3x</small></button>
       </div>
 
       <div id="box-card" class="hide">
@@ -256,7 +291,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     </div>
 
     <div id="bumpsWrap" class="hide">
-      <div class="aprov">Aproveite e compre junto:</div>
+      <div class="aprov">Complete seu pedido <span class="optional-tag">Opcional</span></div>
       <div id="bumps"></div>
     </div>
 
@@ -268,17 +303,17 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     </div>
 
     <div class="card">
-      <div class="lines" id="linhas"></div>
-      <div class="total"><span>Total</span><span id="total"></span></div>
-      <div id="erro" class="err"></div>
-      <button class="btn" id="btnPagar" type="button">Gerar Pix</button><div id="payReceiver" class="pay-receiver hide"><b>Pagamento pelo Mercado Pago.</b> No Pix, confira o recebedor: Luiz Felipe Correa Miranda, responsável financeiro da Luveris Digital.</div>
+      <div class="summary-heading">Resumo do pedido</div><div class="lines" id="linhas"></div>
+      <div class="total"><span>Total</span><span id="total" aria-live="polite"></span></div><div id="totalParcelado" class="installment-total hide"></div>
+      <div id="erro" class="err" role="alert"></div>
+      <div id="payReceiver" class="pay-receiver hide"><b>Recebedor do Pix:</b> Luiz Felipe Correa Miranda, responsável financeiro da Luveris Digital.</div><button class="btn" id="btnPagar" type="button">Gerar Pix</button>
       <div class="selos">
-        <div class="selo"><i>🔒</i>Compra 100% segura</div>
+        <div class="selo"><i>🔒</i>Pagamento protegido</div>
         <div class="selo"><i>⚡</i>Acesso imediato</div>
         <div class="selo"><i>🛡️</i>30 dias de garantia</div>
-        <div class="selo"><i>✉️</i>Cópia enviada ao seu e-mail</div>
+        <div class="selo"><i>✉️</i>Acesso por e-mail</div>
       </div>
-      <div class="mp"><img src="/img/mp-logo.png" alt="Mercado Pago">Pagamento processado com segurança pelo Mercado Pago. Seus dados de cartão não passam pelo nosso site.</div>
+      <div class="mp"><img src="/img/mp-logo.png" alt="Mercado Pago">Pagamento processado pelo Mercado Pago. Dados do cartão protegidos pelo provedor.</div>
     </div>
 
     <div id="fdlTrust" class="card hide"><div class="luveris-intro"><img src="/img/luveris-digital.jpg" alt="Luveris Digital" width="144" height="108"><b>Quem está por trás deste projeto?</b></div><p class="luveris-story">A Luveris Digital nasceu da união de dois amigos com um mesmo sonho: compartilhar conhecimento, transformar vidas e ajudar pessoas a empreender.</p><div class="luveris-founders"><div><b>João Silva</b><span>Cofundador e responsável técnico<br>Engenheiro químico</span></div><div><b>Luiz Felipe Miranda</b><span>Cofundador e responsável administrativo e financeiro</span></div></div></div>
@@ -343,6 +378,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
   function show(id){['tela-form','tela-pix','tela-ok'].forEach(function(t){$(t).classList.toggle('hide',t!==id)});window.scrollTo(0,0)}
   function fatal(m){$('erroFatal').textContent=m;$('erroFatal').classList.remove('hide')}
   function erro(m){var e=$('erro');e.textContent=m||'';e.style.display=m?'block':'none'}
+  function campoErro(id,m){var el=$(id),msg=$(id+'Erro');if(!el||!msg)return;msg.textContent=m||'';msg.classList.toggle('hide',!m);el.setAttribute('aria-invalid',m?'true':'false');if(m)el.focus()}
   function cookie(n){var m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):''}
   // Origem do clique (anúncio/conjunto/canal): lê da URL, guarda no aparelho e manda junto com o pedido.
   // O fbclid também vira cookie _fbc quando o navegador (ex.: iOS / navegador do Instagram) não grava o do Meta.
@@ -392,7 +428,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     $('pPreco').innerHTML=(saida&&CFG.produto.precoSaida?'<s style="color:#8a8f98;font-weight:400;font-size:.7em">'+brl(CFG.produto.preco)+'</s> ':'')+brl(precoBase())+' <small>à vista</small>';
     CFG.produto.bumps.forEach(function(b){if(bumpsSel[b.id])l+='<div class="l"><span>+ '+esc(b.nome)+'</span><span>'+brl(b.preco)+'</span></div>'});
     $('linhas').innerHTML=l;$('total').textContent=brl(total());
-    parcPadrao();var np=parcSel(),po=parcOpc[np];
+    parcPadrao();var np=parcSel(),po=parcOpc[np];var tp=$('totalParcelado');tp.classList.toggle('hide',!(metodo==='card'&&np>1&&po));tp.textContent=metodo==='card'&&np>1&&po?'Total com juros: '+brl(po.total):'';
     $('btnPagar').textContent=metodo==='pix'?'GERAR PIX — '+brl(total()):(np>1&&po?'PAGAR '+np+'x DE '+brl(po.parcela)+' NO CARTÃO':'PAGAR '+brl(total())+' NO CARTÃO');
     if(metodo==='card'&&mp&&bin&&parcTotal!==total())carregaParcelas();
   }
@@ -466,7 +502,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
   function setMetodo(m){
     metodo=m;
     $('tab-pix').classList.toggle('on',m==='pix');$('tab-card').classList.toggle('on',m==='card');
-    $('box-card').classList.toggle('hide',m!=='card');
+    $('box-card').classList.toggle('hide',m!=='card');$('tab-pix').setAttribute('aria-pressed',m==='pix');$('tab-card').setAttribute('aria-pressed',m==='card');$('payReceiver').classList.toggle('hide',m!=='pix'||!['fdl','ap'].includes(PID)||!!ITEM);
     if(m==='pix'){
       $('howTitulo').textContent='Como pagar com Pix';
       $('howPassos').innerHTML='<li>Toque em <b>Gerar Pix</b> no final da página</li><li>Copie o código e pague no app do seu banco (Pix Copia e Cola)</li><li>Pronto! O acesso é liberado na hora</li>';
@@ -483,24 +519,24 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
   var dicaFeita='';
   function validaEmail(){
     var a=$('email').value.trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(a)){erro('Confira o e-mail digitado.');$('email').focus();return null}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(a)){campoErro('email','Confira o e-mail digitado.');return null}
     var sg=sugestao(a);
     if(sg&&dicaFeita!==a){
       dicaFeita=a;var d=$('emailDica');d.style.display='block';
       d.innerHTML='Você quis dizer <b>'+esc(sg)+'</b>? <a href="#" id="emailCorrige" style="color:#0b57d0">Sim, corrigir</a> · se está certo, toque em pagar de novo.';
       $('emailCorrige').onclick=function(e){e.preventDefault();$('email').value=sg;d.style.display='none'};
-      erro('Confira se o e-mail está certo antes de continuar.');return null;
+      $('email').focus();return null;
     }
     return a;
   }
 
   async function pagar(){
-    if(enviando)return; erro('');
+    if(enviando)return; erro('');['nome','email','waNumber'].forEach(function(id){campoErro(id,'')});
     var nome=$('nome').value.trim();
-    if(nome.length<2){erro('Digite o seu primeiro nome.');$('nome').focus();return}
+    if(nome.length<2){campoErro('nome','Digite o seu primeiro nome.');return}
     var email=validaEmail(); if(!email)return;
     var corpo={produto:PID,avulso:ITEM,bumps:Object.keys(bumpsSel).filter(function(k){return bumpsSel[k]}),nome:nome,email:email,metodo:metodo,saida:saida,fbp:cookie('_fbp'),fbc:fbcVal(),atrib:ATR};
-    if(['fdl','ap'].includes(PID)&&(!ITEM||ITEM==='form')&&CFG.whatsapp&&$('waConsent').checked){var tel=$('waNumber').value.replace(/\D/g,'');if(!/^(?:55)?[1-9]\d9\d{8}$/.test(tel)){erro('Confira o WhatsApp com DDD ou desmarque a opção.');$('waNumber').focus();return}corpo.whatsapp=tel;corpo.waConsent=true;}
+    if(['fdl','ap'].includes(PID)&&(!ITEM||ITEM==='form')&&CFG.whatsapp&&$('waConsent').checked){var tel=$('waNumber').value.replace(/\D/g,'');if(!/^(?:55)?[1-9]\d9\d{8}$/.test(tel)){campoErro('waNumber','Confira o número com DDD ou desmarque a opção.');return}corpo.whatsapp=tel;corpo.waConsent=true;}
     enviando=true;$('btnPagar').disabled=true;var txt=$('btnPagar').textContent;$('btnPagar').textContent='Aguarde...';
     try{
       if(metodo==='card'){
@@ -606,8 +642,8 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
   }
 
   function copiar(){
-    var t=$('pixCodigo').textContent;
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('btnCopiar').textContent='✅ Código copiado!';try{if(window.clarity)window.clarity('event','pix_copiado')}catch(e){}})
+    var t=$('pixCodigo').textContent;if(!t||$('btnCopiar').disabled)return;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('btnCopiar').textContent='✓ Copiado! Agora pague no seu banco';try{if(window.clarity)window.clarity('event','pix_copiado')}catch(e){}})
     .catch(function(){var det=$('pixCodigo').closest('details');if(det)det.open=true;var r=document.createRange();r.selectNodeContents($('pixCodigo'));var s=getSelection();s.removeAllRanges();s.addRange(r);$('btnCopiar').textContent='Segure no código e toque em Copiar'});
   }
 
@@ -620,7 +656,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
       var r=await fetch('/api/config?p='+encodeURIComponent(PID)+(ITEM?'&i='+encodeURIComponent(ITEM):'')+(em0?'&e='+encodeURIComponent(em0):''));
       if(!r.ok)throw 0; CFG=await r.json();
     }catch(e){return fatal('Link de pagamento inválido. Volte à página da oferta e tente de novo.')}
-    var fdlCro=['fdl','ap'].includes(PID)&&!ITEM; if(fdlCro){document.body.classList.add('fdl-cro');if(PID==='ap'){document.body.classList.add('ap-cro');$('fdlBenefits').innerHTML='<b>Tudo isso está incluso no seu acesso:</b><ul class="benefit-quick"><li>80 fórmulas automotivas profissionais</li><li>App e PDF completo</li><li>Fornecedores e ferramentas de negócio</li><li>Suporte técnico e comunidade</li></ul><details class="benefit-more"><summary>Ver tudo que está incluso</summary><ul><li>80 fórmulas automotivas profissionais em 5 categorias, incluindo 25 da Linha Pesada</li><li>Aplicativo e PDF completo para baixar e consultar</li><li>Fornecedores nacionais de insumos e embalagens + glossário de 51 insumos</li><li>Precificação, calculadora de resultados, modelos de rótulo com IA e ficha técnica</li><li>Suporte direto com João Silva e assistente Joãozinho 24h</li><li>Comunidade exclusiva de alunos e atualizações incluídas</li></ul></details><div class="fdl-note benefit-terms"><b>Pagamento único, acesso vitalício.</b> Sem mensalidade · 30 dias de garantia.</div>'}$('fdlBenefits').classList.remove('hide');$('fdlTrust').classList.remove('hide');$('payReceiver').classList.remove('hide');var q=$('tela-pix').querySelector('.qr');q.querySelector('h1').textContent='Falta apenas um passo!';q.querySelector('.recb').innerHTML='<b>Confira o recebedor:</b> Luiz Felipe Correa Miranda, responsável financeiro da Luveris. Pagamento processado pelo Mercado Pago.';var qr=$('qrImg'),code=$('pixCodigo'),btn=$('btnCopiar');q.insertBefore(btn,q.querySelector('.recb'));var details=document.createElement('details');details.innerHTML='<summary>Prefiro usar QR Code ou copiar manualmente</summary>';q.insertBefore(details,q.querySelector('.steps'));details.appendChild(qr);details.appendChild(code);var old=q.querySelector('p[style]');if(old)old.remove();q.querySelector('.steps').innerHTML='<li>Copie o código Pix acima.</li><li>Abra seu aplicativo bancário e selecione Pix Copia e Cola.</li><li>Cole o código e confirme o pagamento.</li>';q.querySelector('.aviso').innerHTML='Acesso automático após aprovação · Garantia de 30 dias · Instruções por e-mail. Você pode voltar a esta página para acompanhar.';var ck=document.createElement('button');ck.id='pixCheck';ck.type='button';ck.textContent='Já paguei — verificar pagamento';ck.onclick=consultaPedido;q.appendChild(ck);var rn=document.createElement('button');rn.id='pixRenew';rn.type='button';rn.className='hide';rn.textContent='Pix expirado — gerar novo';rn.onclick=function(){limpaRetomada();orderId=null;show('tela-form')};q.appendChild(rn);if(CFG.whatsapp){$('waOpt').classList.remove('hide');$('waConsent').onchange=function(){$('waNumberBox').classList.toggle('hide',!this.checked)};}}
+    var fdlCro=['fdl','ap'].includes(PID)&&!ITEM; if(fdlCro){document.body.classList.add('fdl-cro');if(PID==='ap'){document.body.classList.add('ap-cro');$('fdlBenefits').innerHTML='<b>Tudo isso está incluso no seu acesso:</b><ul class="benefit-quick"><li>80 fórmulas automotivas profissionais</li><li>App e PDF completo</li><li>Fornecedores e ferramentas de negócio</li><li>Suporte técnico e comunidade</li></ul><details class="benefit-more"><summary>Ver tudo que está incluso</summary><ul><li>80 fórmulas automotivas profissionais em 5 categorias, incluindo 25 da Linha Pesada</li><li>Aplicativo e PDF completo para baixar e consultar</li><li>Fornecedores nacionais de insumos e embalagens + glossário de 51 insumos</li><li>Precificação, calculadora de resultados, modelos de rótulo com IA e ficha técnica</li><li>Suporte direto com João Silva e assistente Joãozinho 24h</li><li>Comunidade exclusiva de alunos e atualizações incluídas</li></ul></details><div class="fdl-note benefit-terms"><b>Pagamento único, acesso vitalício.</b> Sem mensalidade · 30 dias de garantia.</div>'}$('fdlBenefits').classList.remove('hide');$('fdlTrust').classList.remove('hide');$('payReceiver').classList.remove('hide');var q=$('tela-pix').querySelector('.qr');q.querySelector('h1').textContent='Falta apenas um passo!';q.querySelector('.recb').innerHTML='<b>Confira o recebedor:</b> Luiz Felipe Correa Miranda, responsável financeiro da Luveris. Pagamento processado pelo Mercado Pago.';var qr=$('qrImg'),code=$('pixCodigo'),btn=$('btnCopiar');q.insertBefore(btn,q.querySelector('.recb'));var details=document.createElement('details');details.innerHTML='<summary>Prefiro usar QR Code ou copiar manualmente</summary>';q.insertBefore(details,q.querySelector('.steps'));details.appendChild(qr);details.appendChild(code);var old=q.querySelector('p[style]');if(old)old.remove();q.querySelector('.steps').innerHTML='<li>Copie o código Pix acima.</li><li>Abra seu aplicativo bancário e selecione Pix Copia e Cola.</li><li>Cole o código e confirme o pagamento.</li>';q.querySelector('.aviso').innerHTML='Após a aprovação, seu acesso é liberado e enviado por e-mail. Você pode voltar a esta página para acompanhar.';var ck=document.createElement('button');ck.id='pixCheck';ck.type='button';ck.textContent='Já paguei — verificar pagamento';ck.onclick=consultaPedido;q.appendChild(ck);var rn=document.createElement('button');rn.id='pixRenew';rn.type='button';rn.className='hide';rn.textContent='Pix expirado — gerar novo';rn.onclick=function(){limpaRetomada();orderId=null;show('tela-form')};q.appendChild(rn);if(CFG.whatsapp){$('waOpt').classList.remove('hide');$('waConsent').onchange=function(){$('waNumberBox').classList.toggle('hide',!this.checked)};}}
     if(CFG.bf&&CFG.bf.ativo){var bf=document.createElement('div');bf.className='bf';bf.setAttribute('role','note');
       bf.innerHTML='🖤 <b>BLACK FRIDAY</b> · '+(ITEM?'promoção imperdível · acesso imediato':'promoção imperdível · <span class="nw">'+brl(CFG.produto.preco)+'</span>');
       document.body.insertBefore(bf,document.body.firstChild)}
@@ -708,7 +744,7 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
         d.innerHTML='<div class="top">'+(b.imagem?'<img src="'+esc(b.imagem)+'" alt="">':'')+
           '<div><div class="bt">'+esc(b.nome)+'</div>'+(carta(b.desc)?'':'<div class="bd">'+esc(b.desc)+'</div>')+
           '<div class="bp">'+(b.de>b.preco?'<s>'+brl(b.de)+'</s><span class="off">'+off+'% OFF</span>':'')+'<b>'+brl(b.preco)+'</b></div></div></div>'+carta(b.desc)+
-          '<label class="bar"><input type="checkbox"><span>'+esc(b.cta||'Sim! Quero adicionar ao meu pedido')+'</span></label>';
+          '<label class="bar"><input type="checkbox"><span>'+esc(b.cta||(['fdl','ap'].includes(PID)&&!ITEM?'Adicionar por + '+brl(b.preco):'Sim! Quero adicionar ao meu pedido'))+'</span></label>';
         d.querySelector('input').addEventListener('change',function(e){bumpsSel[b.id]=e.target.checked;d.classList.toggle('sel',e.target.checked);atualiza()});
         $('bumps').appendChild(d);
       });
@@ -716,11 +752,12 @@ body.fdl-cro.ap-cro{--bg:#eef0f2;--blu:#a64e12;--acc:#e8720c;--grn:#168348;--grd
     show('tela-form');initPixel();
     // Microsoft Clarity: só observação (gravação de sessões), carrega depois da página. Campos de dados pessoais ficam mascarados.
     if(CFG.clarityId){
-      ['nome','email','ccpf'].forEach(function(i){var e=$(i);if(e)e.setAttribute('data-clarity-mask','True')});
+      ['nome','email','ccpf','cnome','waNumber','pixCodigo','qrImg','okEmail','pedidoRefPix','pedidoRefOk'].forEach(function(i){var e=$(i);if(e)e.setAttribute('data-clarity-mask','True')});
       var cl=function(){(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,'clarity','script',CFG.clarityId);
         try{window.clarity('set','produto',PID);window.clarity('set','pagina','checkout')}catch(e){}};
       if(document.readyState==='complete')cl();else addEventListener('load',cl);
     }
+    ['nome','email','waNumber'].forEach(function(id){$(id).addEventListener('input',function(){campoErro(id,'');if(id==='email')$('emailDica').style.display='none'})});
     $('tab-pix').onclick=function(){setMetodo('pix')};$('tab-card').onclick=function(){setMetodo('card')};
     xoInit();$('btnPagar').onclick=pagar;$('btnCopiar').onclick=copiar;$('ccpf').addEventListener('input',maskCpf);
     setMetodo('pix');
