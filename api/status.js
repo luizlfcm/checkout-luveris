@@ -1,6 +1,7 @@
 // Polling, secure resume and authenticated scheduled WhatsApp jobs.
 import { processarPedido, statusSimples } from './_lib/pedido.js';
 import { cmd } from './_lib/redis.js';
+import { referenciaPedido } from './_lib/referencia.js';
 import { mpFetch } from './_lib/mp.js';
 import { autorizaWA, executarWhatsApp } from './_lib/whatsapp.js';
 export default async function handler(req,res){
@@ -21,7 +22,7 @@ export default async function handler(req,res){
    const status=statusSimples(data);if(status==='falhou'||status==='reembolsado')return res.status(410).end();
    if(status==='aprovado')await processarPedido(id);
    const pm=data.transactions?.payments?.[0]?.payment_method||{};
-   return res.status(200).json({id,status,email:reg.email,nome:reg.nome,bumps:reg.bumps||[],valor:reg.valor,...(status==='pendente'&&pm.qr_code?{pix:{copiaECola:pm.qr_code,qrBase64:pm.qr_code_base64||''}}:{})})
+   return res.status(200).json({id,status,referencia:reg.referencia||referenciaPedido(reg.produto,id),email:reg.email,nome:reg.nome,bumps:reg.bumps||[],valor:reg.valor,...(status==='pendente'&&pm.qr_code?{pix:{copiaECola:pm.qr_code,qrBase64:pm.qr_code_base64||''}}:{})})
   }catch(e){console.error('retomada falhou',e.message);return res.status(503).end()}
  }
  const id=String(req.query.id||'').replace(/[^A-Za-z0-9_-]/g,'');if(!id)return res.status(400).json({error:'id ausente'});

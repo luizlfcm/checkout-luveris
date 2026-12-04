@@ -2,6 +2,7 @@
 // libera/remove acesso no Upstash. Idempotente — webhook, polling e retorno do
 // cartão podem chamar à vontade.
 import { createHash } from 'crypto';
+import { referenciaPedido } from './referencia.js';
 import { cmd, setFlag } from './redis.js';
 import { mpFetch } from './mp.js';
 import { PRODUTOS, calcular, alvoExtra, envId, avulsoPrincipal } from './produtos.js';
@@ -19,7 +20,10 @@ const REEMBOLSO = ['refunded', 'charged_back', 'chargeback']; // reembolso parci
 export const chaveRegistro = (id) => `chk_order:${id}`;
 
 export async function salvarRegistro(id, reg) {
+  reg.referencia = reg.referencia || referenciaPedido(reg.produto,id);
   await cmd(['SET', chaveRegistro(id), JSON.stringify(reg), 'EX', String(60 * 60 * 24 * 30)]);
+  // Support lookup; never replace a reference already linked to another order.
+  await cmd(['SET','chk_ref:'+reg.referencia,String(id),'NX','EX',String(60*60*24*90)]).catch(()=>{});
 }
 
 export function statusSimples(order) {

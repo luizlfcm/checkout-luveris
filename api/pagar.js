@@ -1,5 +1,6 @@
 // Cria o pedido no Mercado Pago (Pix ou cartão) e registra o que foi comprado.
 import { randomUUID } from 'crypto';
+import { referenciaPedido } from './_lib/referencia.js';
 import { cmd } from './_lib/redis.js';
 import { waAtivo, normalizaTelefone, agendarWhatsApp } from './_lib/whatsapp.js';
 import { calcular } from './_lib/produtos.js';
@@ -104,6 +105,7 @@ export default async function handler(req, res) {
   // iOS / navegador do Instagram nem sempre grava o cookie _fbc: reconstrói a partir do fbclid.
   const fbcFinal = b.fbc || (atrib.fbclid ? `fb.1.${Date.now()}.${atrib.fbclid}` : '');
   const reg = {
+    referencia: referenciaPedido(b.produto,data.id),
     atrib, telefone, waConsent: !!telefone,
     produto: String(b.produto), avulso: calc.avulso ? calc.avulso.id : '', email, nome, flags: calc.flags, bumps: calc.bumps, itens: calc.itens, valor: calc.valor, metodo, parcelas, desconto: calc.saida ? 'saida10' : calc.cupomPct ? `cupom_rec${calc.cupomPct}` : '',
     fbp: b.fbp || '', fbc: fbcFinal, ip: fwd, ua: String(req.headers['user-agent'] || '').slice(0, 250),
@@ -122,20 +124,20 @@ export default async function handler(req, res) {
   if (metodo === 'card') {
     if (st === 'aprovado') {
       try { await processarPedido(data.id); } catch (e) { console.error('liberar cartão', e); }
-      return res.status(200).json({ ok: true, id: data.id, status: 'aprovado' });
+      return res.status(200).json({ ok: true, id: data.id, referencia: reg.referencia, status: 'aprovado' });
     }
     if (st === 'falhou' || ['rejected', 'failed'].includes(String(pay.status).toLowerCase())) {
       await agendarRecuperacao(reg, 'cartao'); // vale para todos os produtos e links avulsos (RECUPERACAO=0 desliga)
       return res.status(402).json({ error: mensagemRecusa(pay.status_detail) });
     }
-    return res.status(200).json({ ok: true, id: data.id, status: 'pendente' }); // em análise: o polling acompanha
+    return res.status(200).json({ ok: true, id: data.id, referencia: reg.referencia, status: 'pendente' }); // em análise: o polling acompanha
   }
 
   const pm = pay.payment_method || {};
   if(retomada&&st==='pendente'&&pm.qr_code) await Promise.all([agendarRecuperacao(reg,'pix',pm.qr_code),agendarWhatsApp(data.id,'pedido_email',0,reg.produto),...(reg.waConsent?[agendarWhatsApp(data.id,'pedido',0,reg.produto),agendarWhatsApp(data.id,'lembrete',900,reg.produto)]:[])]);
   else await agendarRecuperacao(reg,'pix',pm.qr_code||''); // vale para todos os produtos e links avulsos (RECUPERACAO=0 desliga)
   return res.status(200).json({
-    ok: true, id: data.id, status: 'pendente', valor: calc.valor, retomada,
+    ok: true, id: data.id, referencia: reg.referencia, status: 'pendente', valor: calc.valor, retomada,
     pix: { copiaECola: pm.qr_code || '', qrBase64: pm.qr_code_base64 || '', link: pm.ticket_url || '' },
   });
 }
