@@ -1,5 +1,6 @@
 // Dados públicos que o navegador precisa (Public Key NÃO é segredo).
 import { PRODUTOS, precoItem, precoTeste, envId } from './_lib/produtos.js';
+import { waAtivo } from './_lib/whatsapp.js';
 import { precoUpgrade } from './_lib/upgrade.js';
 import { precoPacote, cfgPacote } from './_lib/pacote.js';
 import { cupomRecAtivo } from './_lib/cupomrec.js';
@@ -68,9 +69,9 @@ export default async function handler(req, res) {
   res.status(200).json({
     teste: !!precoTeste(),
     cupom,
-    whatsapp: id === 'fdl' && process.env.WA_FDL_ENABLED === '1',
+    whatsapp: waAtivo(id),
     comunidade: /^https:\/\//.test(String(process.env.COMUNIDADE_URL || '')) ? String(process.env.COMUNIDADE_URL).trim().replace(/\/+$/, '') : '',
-    bf: faixaBF(p),
+    bf: ['fdl','ap'].includes(id)?{ativo:false,de:0}:faixaBF(p),
     posVenda: (p.posVenda || []).map((e) => { const a = (p.avulsos || []).find((x) => x.id === e.item); const b = (p.bumps || []).find((x) => x.id === e.item); return a ? { id: a.id, nome: a.nome, preco: precoItem(a.preco), de: b && b.de > a.preco ? b.de : 0, imagem: a.imagem || '', desc: (b && b.desc) || '' } : null; }).filter(Boolean),
     exclusivas: process.env.CHECKOUT_EXCLUSIVAS !== '0',
     publicKey: process.env.MP_PUBLIC_KEY || '',
