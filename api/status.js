@@ -5,7 +5,7 @@ import { mpFetch } from './_lib/mp.js';
 import { autorizaWA, executarWhatsApp } from './_lib/whatsapp.js';
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
- if(req.method==='POST'&&req.query.wa==='1'){
+ if(req.method==='POST'){
   if(!autorizaWA(req))return res.status(401).json({error:'não autorizado'});
   try{const b=typeof req.body==='string'?JSON.parse(req.body):req.body||{};return res.status(200).json({resultado:await executarWhatsApp(String(b.id||''),String(b.tipo||''))})}catch(e){console.error('wa job falhou',e.message);return res.status(503).json({error:'falha temporária'})}
  }

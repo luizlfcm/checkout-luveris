@@ -15,7 +15,7 @@ export async function agendarWhatsApp(id,tipo,segundos){
  const k='chk_wa_job:'+tipo+':'+id;
  try{
   if(!await cmd(['SET',k,'1','NX','EX','7776000']))return;
-  const r=await fetch('https://qstash.upstash.io/v2/publish/'+dest,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Forward-Authorization':'Bearer '+secret,'Upstash-Delay':segundos+'s'},body:JSON.stringify({id,tipo}),signal:AbortSignal.timeout(4000)});
+  const r=await fetch('https://qstash.upstash.io/v2/publish/'+dest,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Forward-Authorization':'Bearer '+secret,...(segundos>0?{'Upstash-Delay':segundos+'s'}:{})},body:JSON.stringify({id,tipo}),signal:AbortSignal.timeout(4000)});
   if(!r.ok)throw Error('fila HTTP '+r.status);
  }catch(e){await cmd(['DEL',k]).catch(()=>{});console.error('wa: falha fila',e.message)}
 }

@@ -1,7 +1,7 @@
 # Checkout FDL — revisão, não produção
 - Mudanças visuais apenas /fdl sem item avulso; preservar capas, preço, bumps e entrega Resend.
 - WhatsApp opcional, checkbox desmarcado, telefone só quando opt-in; uma recuperação aos 15 min, uma entrega por pedido aprovado.
-- Variáveis necessárias: WA_FDL_ENABLED=1, EVOLUTION_URL, EVOLUTION_INSTANCE, EVOLUTION_API_KEY, QSTASH_TOKEN, WA_JOB_SECRET (aleatório forte), WA_JOB_URL=https://<preview>/api/status?wa=1, WA_CHECKOUT_BASE=https://<preview>, WA_TEST_PHONE (destinatário de teste autorizado). Não ativar em produção sem homologação e confirmação do usuário. Não colocar segredos no GitHub.
+- Variáveis necessárias: WA_FDL_ENABLED=1, EVOLUTION_URL, EVOLUTION_INSTANCE, EVOLUTION_API_KEY, QSTASH_TOKEN, WA_JOB_SECRET (aleatório forte), WA_JOB_URL=https://<preview>/api/status, WA_CHECKOUT_BASE=https://<preview>, WA_TEST_PHONE (destinatário de teste autorizado). Não ativar em produção sem homologação e confirmação do usuário. Não colocar segredos no GitHub.
 - Configure Preview isolado com credenciais de teste MP/Redis/Resend; QStash precisa acessar callback (se protegido, configurar acesso autorizado).
 - Homologar: mobile Android/iOS, dois bumps/total, Pix válido, copiar/reabrir, expirar, pagamento aprovado antes/depois de 15 min, nenhum envio sem opt-in, entrega em cartão/Pix, duplicidade, falha Evolution, opt-out, e-mails atuais e outros produtos.
 - Fotos reais dos sócios ainda pendentes; confirmar instalação iPhone/Android e nome exato exibido no banco. Links de recuperação usam token aleatório no fragmento e expiram em 24h; não compartilhe.
