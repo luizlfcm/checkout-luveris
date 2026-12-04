@@ -25,6 +25,12 @@ export default async function handler(req, res) {
 
   const email = String(b.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 120) return res.status(400).json({ error: 'Confira o e-mail digitado.' });
+  // Prevent a Preview purchase from triggering any real customer email or access.
+  if (process.env.VERCEL_ENV === 'preview') {
+    const allowed = String(process.env.WA_TEST_EMAIL || '').trim().toLowerCase();
+    if (!allowed || email !== allowed) return res.status(403).json({ error: 'Ambiente de homologação: utilize o e-mail autorizado para teste.' });
+    if (!['fdl','ap'].includes(String(b.produto || ''))) return res.status(403).json({ error: 'Produto não habilitado para homologação.' });
+  }
   // Pacote com desconto: o servidor decide o que falta e o preço para este e-mail (só quem já é cliente do produto principal).
   if (ehPacote) {
     calc = await calcularPacote(String(b.produto || ''), email);
