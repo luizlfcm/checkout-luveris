@@ -7,6 +7,7 @@ import { mpFetch } from './mp.js';
 import { PRODUTOS, calcular, alvoExtra, envId, avulsoPrincipal } from './produtos.js';
 import { notificarDashboard, notificarStatus } from './dashboard.js';
 import { enviarEntrega, enviarReembolso } from './email.js';
+import { agendarWhatsApp } from './whatsapp.js';
 import { cancelarRecuperacao } from './recuperacao.js';
 import { abrirJanela, cancelarUpsell } from './upgrade.js';
 import { agendarPosVenda, reagendarCupom } from './posvenda.js';
@@ -170,6 +171,7 @@ export async function processarPedido(orderId) {
         if (!r.enviado) await cmd(['DEL', `chk_mail:${orderId}`]);
       } catch (e) { console.error('email entrega', e); await cmd(['DEL', `chk_mail:${orderId}`]).catch(() => {}); }
     }
+    if(reg.waConsent) await agendarWhatsApp(orderId,'entrega',0);
     await avisarDashboard('PURCHASE_APPROVED', orderId, reg, `chk_dash:${orderId}`);
   } else if (status === 'reembolsado') {
     for (const flag of reg.flags) await setFlag(produto, reg.email, reg.nome, flag, false);

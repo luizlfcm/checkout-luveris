@@ -1,5 +1,7 @@
 // Cria o pedido no Mercado Pago (Pix ou cartão) e registra o que foi comprado.
 import { randomUUID } from 'crypto';
+import { cmd } from './_lib/redis.js';
+import { waAtivo, normalizaTelefone, agendarWhatsApp } from './_lib/whatsapp.js';
 import { calcular } from './_lib/produtos.js';
 import { mpFetch, cpfValido, mensagemRecusa } from './_lib/mp.js';
 import { salvarRegistro, processarPedido, statusSimples, statusDetalhado, registrarStatus } from './_lib/pedido.js';
@@ -42,6 +44,9 @@ export default async function handler(req, res) {
   const nomeBruto = String(b.nome || (b.card && b.card.nome) || '').replace(/[^\p{L}\s'.-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   const nome = nomeBruto.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, c) => a + c.toUpperCase());
 
+  const waOpt = String(b.produto)==='fdl' && !b.avulso && waAtivo() && b.waConsent===true;
+  const telefone = waOpt ? normalizaTelefone(b.whatsapp) : '';
+  if (waOpt && !telefone) return res.status(400).json({error:'Confira o WhatsApp com DDD.'});
   const metodo = b.metodo === 'card' ? 'card' : 'pix';
   let parcelas = 1;
   const orderBody = {
@@ -93,13 +98,16 @@ export default async function handler(req, res) {
   // iOS / navegador do Instagram nem sempre grava o cookie _fbc: reconstrói a partir do fbclid.
   const fbcFinal = b.fbc || (atrib.fbclid ? `fb.1.${Date.now()}.${atrib.fbclid}` : '');
   const reg = {
-    atrib,
+    atrib, telefone, waConsent: !!telefone,
     produto: String(b.produto), avulso: calc.avulso ? calc.avulso.id : '', email, nome, flags: calc.flags, bumps: calc.bumps, itens: calc.itens, valor: calc.valor, metodo, parcelas, desconto: calc.saida ? 'saida10' : calc.cupomPct ? `cupom_rec${calc.cupomPct}` : '',
     fbp: b.fbp || '', fbc: fbcFinal, ip: fwd, ua: String(req.headers['user-agent'] || '').slice(0, 250),
     url: String(req.headers.referer || '').slice(0, 250),
     criadoEm: new Date().toISOString(),
   };
+  const retomada = metodo==='pix' && reg.produto==='fdl' && !reg.avulso ? randomUUID() : '';
+  if(retomada) reg.retomada=retomada;
   await salvarRegistro(data.id, reg);
+  if(retomada) await cmd(['SET','chk_resume:'+retomada,data.id,'EX','86400']);
 
   const pay = data.transactions?.payments?.[0] || {};
   const st = statusSimples(data);
@@ -118,9 +126,10 @@ export default async function handler(req, res) {
   }
 
   const pm = pay.payment_method || {};
-  await agendarRecuperacao(reg, 'pix', pm.qr_code || ''); // vale para todos os produtos e links avulsos (RECUPERACAO=0 desliga)
+  await agendarRecuperacao(reg, 'pix', pm.qr_code || '');
+  if (reg.waConsent && retomada) await agendarWhatsApp(data.id, 'lembrete', 900); // vale para todos os produtos e links avulsos (RECUPERACAO=0 desliga)
   return res.status(200).json({
-    ok: true, id: data.id, status: 'pendente', valor: calc.valor,
+    ok: true, id: data.id, status: 'pendente', valor: calc.valor, retomada,
     pix: { copiaECola: pm.qr_code || '', qrBase64: pm.qr_code_base64 || '', link: pm.ticket_url || '' },
   });
 }
