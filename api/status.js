@@ -21,7 +21,11 @@ export default async function handler(req,res){
    const {ok,data}=await mpFetch('/v1/orders/'+encodeURIComponent(id));if(!ok)return res.status(503).end();
    const status=statusSimples(data);if(status==='falhou'||status==='reembolsado')return res.status(410).end();
    if(status==='aprovado')await processarPedido(id);
-   const pm=data.transactions?.payments?.[0]?.payment_method||{};
+   const pay=data.transactions?.payments?.[0]||{};
+   const issued=[pay.created_date,pay.date_created,data.created_date,reg.criadoEm].map(v=>Date.parse(v||'')).find(Number.isFinite);
+   const expiry=[pay.date_of_expiration,pay.expiration_date].map(v=>Date.parse(v||'')).find(Number.isFinite) ?? (issued+120*60000);
+   if(status==='pendente'&&Number.isFinite(expiry)&&expiry<=Date.now())return res.status(410).end();
+   const pm=pay.payment_method||{};
    return res.status(200).json({id,status,referencia:reg.referencia||referenciaPedido(reg.produto,id),email:reg.email,nome:reg.nome,bumps:reg.bumps||[],valor:reg.valor,...(status==='pendente'&&pm.qr_code?{pix:{copiaECola:pm.qr_code,qrBase64:pm.qr_code_base64||''}}:{})})
   }catch(e){console.error('retomada falhou',e.message);return res.status(503).end()}
  }
