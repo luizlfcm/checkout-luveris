@@ -71,7 +71,7 @@ export async function executarWhatsApp(id,tipo){
  const resumo=['📋 *Resumo do pedido*','*Pedido:* '+referencia,lista,'*Total:* '+valor].join('\n');
  let texto;
  if(tipo==='pedido'){
-  texto=[cab,'✅ *Pedido recebido!*',saudacao+' Obrigado pela confiança. Falta apenas um passo para liberar seu acesso.',sep,resumo+'\n🟡 Aguardando pagamento',sep,'💳 *Finalize seu pagamento*\n'+link,'Copie o Pix e pague no app do seu banco.\n'+prazo,recebedor,sep,'📲 *Como acessar seu conteúdo?*\nApós a aprovação, seu acesso será liberado automaticamente e enviado ao seu e-mail.\n'+produto.appUrl+'\n*E-mail de acesso:* '+reg.email,rodape].join('\n\n');
+  texto=[cab,'✅ *Pedido recebido!*',saudacao+' Obrigado pela confiança. Falta apenas um passo para liberar seu acesso.',sep,resumo+'\n🟡 Aguardando pagamento',sep,'💳 *Finalize seu pagamento*\n'+link,'Copie o Pix e pague no app do seu banco.\n'+prazo,recebedor,sep,'📲 *Como acessar seu conteúdo?*\nApós a aprovação, seu acesso será liberado automaticamente e enviado ao seu e-mail.\n\n*Link de acesso ao aplicativo:*\n'+produto.appUrl+'\n\n*E-mail de acesso:* '+reg.email,rodape].join('\n\n');
  }else if(tipo==='lembrete'){
   texto=[cab,'🟡 *Seu pedido está aguardando pagamento*',saudacao+' Passando para lembrar que seu Pix ainda está em aberto.',sep,'*Pedido:* '+referencia+'\n'+lista+'\n*Total:* '+valor, '💳 *Concluir pagamento*\n'+link,prazo,recebedor,'Após a aprovação, seu acesso será liberado automaticamente. Se já pagou, desconsidere esta mensagem.',rodape].join('\n\n');
  }else if(tipo==='exclusiva'){
