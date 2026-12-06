@@ -2,6 +2,7 @@
 // libera/remove acesso no Upstash. Idempotente — webhook, polling e retorno do
 // cartão podem chamar à vontade.
 import { createHash } from 'crypto';
+import { metaEventsUrl, META_GRAPH_VERSION } from './meta.js';
 import { referenciaPedido } from './referencia.js';
 import { cmd, setFlag } from './redis.js';
 import { mpFetch } from './mp.js';
@@ -88,12 +89,12 @@ async function capiPurchase(reg, id) {
   const testCode = process.env[`META_TEST_CODE_${envId(reg.produto)}`] || process.env.META_TEST_CODE;
   if (testCode) body.test_event_code = testCode;
   try {
-    const r = await fetch(`https://graph.facebook.com/v19.0/${pixel}/events?access_token=${encodeURIComponent(tok)}`, {
+    const r = await fetch(metaEventsUrl(pixel, tok), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { console.error('capi: Meta recusou o Purchase', { produto: reg.produto, status: r.status, erro: j?.error?.message }); await anotarCapi(id, { resultado: 'recusado', http: r.status, erro: j?.error?.message || '', produto: reg.produto, pixel }); }
-    else { console.log('capi: Purchase enviado', { produto: reg.produto, recebidos: j?.events_received }); await anotarCapi(id, { resultado: 'enviado', recebidos: j?.events_received, produto: reg.produto, pixel, modoTeste: !!testCode }); }
+    else { console.log('capi: Purchase enviado', { produto: reg.produto, recebidos: j?.events_received, versao: META_GRAPH_VERSION }); await anotarCapi(id, { resultado: 'enviado', recebidos: j?.events_received, produto: reg.produto, pixel, modoTeste: !!testCode }); }
   } catch (e) {
     console.error('capi: falha de rede', e?.message);
     await anotarCapi(id, { resultado: 'erro_rede', erro: String(e?.message || e) });

@@ -2,6 +2,7 @@
 // API de Conversões, com o MESMO event_id do pixel do navegador (o Meta deduplica).
 // O Purchase é enviado em outro ponto (pedido.js), quando o pagamento é confirmado.
 import { createHash } from 'crypto';
+import { metaEventsUrl, META_GRAPH_VERSION } from './_lib/meta.js';
 import { PRODUTOS, envId } from './_lib/produtos.js';
 
 const PERMITIDOS = new Set(['PageView', 'ViewContent', 'InitiateCheckout', 'AddPaymentInfo']);
@@ -47,12 +48,15 @@ export default async function handler(req, res) {
     const testCode = process.env[`META_TEST_CODE_${envId(id)}`] || process.env.META_TEST_CODE;
     if (testCode) body.test_event_code = testCode;
 
-    const r = await fetch(`https://graph.facebook.com/v19.0/${pixel}/events?access_token=${encodeURIComponent(tok)}`, {
+    const r = await fetch(metaEventsUrl(pixel, tok), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
+    const j = await r.json().catch(() => ({}));
     if (!r.ok) {
-      const j = await r.json().catch(() => ({}));
-      console.error('capi evento: Meta recusou', { evento, produto: id, status: r.status, erro: j?.error?.message });
+      console.error('capi evento: Meta recusou', { evento, produto: id, status: r.status, versao: META_GRAPH_VERSION, erro: j?.error?.message });
+    } else if (evento === 'InitiateCheckout' || evento === 'AddPaymentInfo' || testCode) {
+      // Confirmação do servidor sem registrar dados pessoais, tokens ou payloads.
+      console.log('capi evento: Meta respondeu', { evento, produto: id, recebidos: j?.events_received, versao: META_GRAPH_VERSION, modoTeste: !!testCode });
     }
   } catch (e) {
     console.error('capi evento: falha', e?.message);
