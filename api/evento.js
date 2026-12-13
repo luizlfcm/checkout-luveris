@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     if(b.capiRetry){if(!validRetry(b))return res.status(401).end();const result=await retryCapiPurchase(String(b.capiRetry));return res.status(['retry','busy'].includes(result)?503:200).end();}
-    if(process.env.VERCEL_ENV!=='production'||b.metaConsentimento!==true)return res.status(204).end();
+    if(process.env.VERCEL_ENV!=='production'||(b.metaAdsAllowed??b.metaConsentimento)!==true)return res.status(204).end();
     const id = String(b.produto || '');
     const p = PRODUTOS[id];
     const evento = String(b.evento || '');

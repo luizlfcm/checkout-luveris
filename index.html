@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f5132">
 <title>Pagamento seguro</title>
-<script src="/meta-consent.js"></script>
+<script src="/meta-consent.js?v=2"></script>
 <style>
 :root{--bg:#eef1f5;--card:#fff;--txt:#14181f;--mut:#566070;--brd:#d5dae1;--acc:#f97316;--acd:#c2570c;--grn:#16a34a;--grd:#128a3d;--blu:#1d4ed8;--red:#dc2626;--r:14px}
 *{box-sizing:border-box}
@@ -404,7 +404,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     if(!CFG||!CFG.pixelId)return;
     try{
       if(ITEM)return;
-      var corpo=Object.assign({produto:PID,evento:ev,id:eid,url:location.origin+location.pathname,valor:data&&data.value,fbp:cookie('_fbp'),fbc:fbcVal(),metaConsentimento:true},extra||{});
+      var corpo=Object.assign({produto:PID,evento:ev,id:eid,url:location.origin+location.pathname,valor:data&&data.value,fbp:cookie('_fbp'),fbc:fbcVal(),metaAdsAllowed:true,metaConsentimento:window.LuverisConsent?.status()==='sim'},extra||{});
       fetch('/api/evento',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo),keepalive:true}).catch(function(){});
     }catch(e){}
   }
@@ -539,7 +539,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     var nome=$('nome').value.trim();
     if(nome.length<2){campoErro('nome','Digite o seu primeiro nome.');return}
     var email=validaEmail(); if(!email)return;
-    var corpo={produto:PID,avulso:ITEM,bumps:Object.keys(bumpsSel).filter(function(k){return bumpsSel[k]}),nome:nome,email:email,metodo:metodo,saida:saida,fbp:adsAllowed()?cookie('_fbp'):'',fbc:fbcVal(),atrib:ATR,metaConsentimento:adsAllowed()};
+    var corpo={produto:PID,avulso:ITEM,bumps:Object.keys(bumpsSel).filter(function(k){return bumpsSel[k]}),nome:nome,email:email,metodo:metodo,saida:saida,fbp:adsAllowed()?cookie('_fbp'):'',fbc:fbcVal(),atrib:ATR,metaAdsAllowed:adsAllowed(),metaConsentimento:window.LuverisConsent?.status()==='sim'};
     if(['fdl','ap'].includes(PID)&&(!ITEM||ITEM==='form')&&CFG.whatsapp&&$('waConsent').checked){var tel=$('waNumber').value.replace(/\D/g,'');if(!/^(?:55)?[1-9]\d9\d{8}$/.test(tel)){campoErro('waNumber','Confira o número com DDD ou desmarque a opção.');return}corpo.whatsapp=tel;corpo.waConsent=true;}
     enviando=true;$('btnPagar').disabled=true;var txt=$('btnPagar').textContent;$('btnPagar').textContent='Aguarde...';
     try{
@@ -557,7 +557,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
       // Correspondência avançada: com e-mail e nome em mãos, o pixel os envia (o Meta aplica o hash).
       try{if(adsAllowed()&&window.fbq&&CFG.pixelId)fbq('init',CFG.pixelId,{em:email,fn:(nome||'').split(' ')[0].toLowerCase()})}catch(e){}
       evento('AddPaymentInfo',{value:total(),currency:'BRL'},{email:email,nome:nome});
-      window._email=email;window._paidValue=d.valor;window._paidConsent=d.metaConsentimento===true;
+      window._email=email;window._paidValue=d.valor;window._paidConsent=(d.metaAdsAllowed??d.metaConsentimento)===true;
       if(['fdl','ap'].includes(PID)&&(!ITEM||ITEM==='form')&&d.retomada){try{sessionStorage.setItem(PID+'_'+ITEM+'_retomada',d.retomada)}catch(e){}}
       if(d.status==='aprovado'){sucesso(email);return}
       if(d.pix){
@@ -573,8 +573,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
   function mostraReferencia(ref){["pedidoRefPix","pedidoRefOk"].forEach(function(id){var el=$(id);if(el){el.textContent=ref?"Pedido: "+ref:"";el.classList.toggle("hide",!ref)}})}
   function limpaRetomada(){if(!['fdl','ap'].includes(PID)||(ITEM&&ITEM!=='form'))return;try{sessionStorage.removeItem(PID+'_'+ITEM+'_retomada')}catch(e){} if(location.hash.indexOf('#pedido=')===0)history.replaceState(null,'',location.pathname+location.search)}
   var consultando=false;
-  async function consultaPedido(){if(!orderId||consultando)return;consultando=true;try{var r=await fetch('/api/status?id='+encodeURIComponent(orderId)),d=await r.json();if(d.status==='aprovado'){window._paidValue=d.valor;window._paidConsent=d.metaConsentimento===true;clearInterval(polling);limpaRetomada();sucesso(window._email)}else if(d.status==='falhou'){clearInterval(polling);limpaRetomada();if(['fdl','ap'].includes(PID)&&!ITEM&&$('pixRenew')){$('pixRenew').classList.remove('hide');$('btnCopiar').disabled=true;$('pixStatus').textContent='Pix não está mais disponível.'}else{show('tela-form');erro('O pagamento não foi concluído. Tente de novo.')}}}catch(e){}finally{consultando=false}}
-  async function retomar(){if(!['fdl','ap'].includes(PID)||(ITEM&&ITEM!=='form'))return;var token=location.hash.indexOf('#pedido=')===0?location.hash.slice(8):'';try{token=token||sessionStorage.getItem(PID+'_'+ITEM+'_retomada')||''}catch(e){}if(!/^[a-f0-9-]{36}$/.test(token))return;try{var r=await fetch('/api/status?retomar='+encodeURIComponent(token)+'&produto='+encodeURIComponent(PID)+'&item='+encodeURIComponent(ITEM),{cache:'no-store'});if(r.status===404||r.status===410){limpaRetomada();return}if(!r.ok)return;var d=await r.json();orderId=d.id;mostraReferencia(d.referencia);window._email=d.email;window._paidValue=d.valor;window._paidConsent=d.metaConsentimento===true;$('email').value=d.email;$('nome').value=d.nome||'';bumpsSel={};(d.bumps||[]).forEach(function(k){bumpsSel[k]=true});document.querySelectorAll('#bumps .bump').forEach(function(el,i){var selected=!!bumpsSel[CFG.produto.bumps[i].id];el.querySelector('input').checked=selected;el.classList.toggle('sel',selected)});atualiza();try{sessionStorage.setItem(PID+'_'+ITEM+'_retomada',token)}catch(e){}if(location.hash.indexOf('#pedido=')===0)history.replaceState(null,'',location.pathname+location.search);if(d.status==='aprovado'){limpaRetomada();sucesso(d.email);return}if(d.status==='pendente'&&d.pix){$('pixStatus').innerHTML='<span class="wait"></span><b>Aguardando o pagamento...</b>';$('pixValor').textContent=brl(d.valor);$('pixCodigo').textContent=d.pix.copiaECola;$('qrImg').src='data:image/png;base64,'+d.pix.qrBase64;show('tela-pix');iniciaPolling()}}catch(e){}}
+  async function consultaPedido(){if(!orderId||consultando)return;consultando=true;try{var r=await fetch('/api/status?id='+encodeURIComponent(orderId)),d=await r.json();if(d.status==='aprovado'){window._paidValue=d.valor;window._paidConsent=(d.metaAdsAllowed??d.metaConsentimento)===true;clearInterval(polling);limpaRetomada();sucesso(window._email)}else if(d.status==='falhou'){clearInterval(polling);limpaRetomada();if(['fdl','ap'].includes(PID)&&!ITEM&&$('pixRenew')){$('pixRenew').classList.remove('hide');$('btnCopiar').disabled=true;$('pixStatus').textContent='Pix não está mais disponível.'}else{show('tela-form');erro('O pagamento não foi concluído. Tente de novo.')}}}catch(e){}finally{consultando=false}}
+  async function retomar(){if(!['fdl','ap'].includes(PID)||(ITEM&&ITEM!=='form'))return;var token=location.hash.indexOf('#pedido=')===0?location.hash.slice(8):'';try{token=token||sessionStorage.getItem(PID+'_'+ITEM+'_retomada')||''}catch(e){}if(!/^[a-f0-9-]{36}$/.test(token))return;try{var r=await fetch('/api/status?retomar='+encodeURIComponent(token)+'&produto='+encodeURIComponent(PID)+'&item='+encodeURIComponent(ITEM),{cache:'no-store'});if(r.status===404||r.status===410){limpaRetomada();return}if(!r.ok)return;var d=await r.json();orderId=d.id;mostraReferencia(d.referencia);window._email=d.email;window._paidValue=d.valor;window._paidConsent=(d.metaAdsAllowed??d.metaConsentimento)===true;$('email').value=d.email;$('nome').value=d.nome||'';bumpsSel={};(d.bumps||[]).forEach(function(k){bumpsSel[k]=true});document.querySelectorAll('#bumps .bump').forEach(function(el,i){var selected=!!bumpsSel[CFG.produto.bumps[i].id];el.querySelector('input').checked=selected;el.classList.toggle('sel',selected)});atualiza();try{sessionStorage.setItem(PID+'_'+ITEM+'_retomada',token)}catch(e){}if(location.hash.indexOf('#pedido=')===0)history.replaceState(null,'',location.pathname+location.search);if(d.status==='aprovado'){limpaRetomada();sucesso(d.email);return}if(d.status==='pendente'&&d.pix){$('pixStatus').innerHTML='<span class="wait"></span><b>Aguardando o pagamento...</b>';$('pixValor').textContent=brl(d.valor);$('pixCodigo').textContent=d.pix.copiaECola;$('qrImg').src='data:image/png;base64,'+d.pix.qrBase64;show('tela-pix');iniciaPolling()}}catch(e){}}
   function iniciaPolling(){
     var t0=Date.now();
     clearInterval(polling);
