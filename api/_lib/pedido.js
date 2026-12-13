@@ -157,7 +157,7 @@ export async function processarPedido(orderId) {
     const primeira = await cmd(['SET', `chk_paid:${orderId}`, '1', 'NX', 'EX', String(60 * 60 * 24 * 90)]);
     console.log('pedido: aprovado, acesso liberado', { orderId, produto: reg.produto, flags: reg.flags, primeiraConfirmacao: !!primeira });
     // Links avulsos (compra de dentro do app, de quem já é aluno) não vão para a API de Conversões da Meta, para não distorcer a otimização dos anúncios (CAPI_AVULSOS=1 liga).
-    if (!reg.avulso || avulsoPrincipal(reg) || process.env.CAPI_AVULSOS === '1') {
+    if (reg.metaConsentimento === true && (!reg.avulso || avulsoPrincipal(reg) || process.env.CAPI_AVULSOS === '1')) {
       try { const result=await attemptCapi(String(orderId),reg,capiPurchase,!!primeira); if(result==='retry') await enqueueCapi(String(orderId)); }
       catch(e){console.error('capi: fila/estado indisponível',e?.message);}
     }
@@ -203,13 +203,13 @@ export async function processarPedido(orderId) {
     }
     await avisarDashboard('PURCHASE_REFUNDED', orderId, reg, `chk_dashref:${orderId}`);
   }
-  return { status, email: reg.email };
+  return { status, email: reg.email, ...(status==='aprovado'?{valor:Number(reg.valor),metaConsentimento:reg.metaConsentimento===true}:{}) };
 }
 
 // Exclusivamente para a fila autenticada: não repete entrega ou notificações.
 export async function retryCapiPurchase(id){
   const raw=await cmd(['GET',chaveRegistro(id)]); if(!raw||!await cmd(['GET','chk_paid:'+id]))return 'done';
-  const reg=JSON.parse(raw); if(reg.avulso&&!avulsoPrincipal(reg)&&process.env.CAPI_AVULSOS!=='1')return 'done';
+  const reg=JSON.parse(raw); if(reg.metaConsentimento!==true||(reg.avulso&&!avulsoPrincipal(reg)&&process.env.CAPI_AVULSOS!=='1'))return 'done';
   const {ok,data}=await mpFetch('/v1/orders/'+encodeURIComponent(id)); if(!ok)return 'retry'; if(statusSimples(data)!=='aprovado')return 'done';
   return attemptCapi(id,reg,capiPurchase);
 }

@@ -97,18 +97,20 @@ export default async function handler(req, res) {
 
   const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   // Origem do clique (UTM / fbclid): só texto curto e limpo.
+  const adsAllowed=b.metaConsentimento===true;
   const atrib = {};
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id', 'src', 'sck', 'fbclid', 'ref']) {
+    if(k==='fbclid'&&!adsAllowed)continue;
     const v = String(b.atrib?.[k] ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 200);
     if (v) atrib[k] = v;
   }
   // iOS / navegador do Instagram nem sempre grava o cookie _fbc: reconstrói a partir do fbclid.
-  const fbcFinal = b.fbc || (atrib.fbclid ? `fb.1.${Date.now()}.${atrib.fbclid}` : '');
+  const fbcFinal = adsAllowed ? (b.fbc || (atrib.fbclid ? `fb.1.${Date.now()}.${atrib.fbclid}` : '')) : '';
   const reg = {
     referencia: referenciaPedido(b.produto,data.id),
     atrib, telefone, waConsent: !!telefone,
     produto: String(b.produto), avulso: calc.avulso ? calc.avulso.id : '', email, nome, flags: calc.flags, bumps: calc.bumps, itens: calc.itens, valor: calc.valor, metodo, parcelas, desconto: calc.saida ? 'saida10' : calc.cupomPct ? `cupom_rec${calc.cupomPct}` : '',
-    fbp: b.fbp || '', fbc: fbcFinal, ip: fwd, ua: String(req.headers['user-agent'] || '').slice(0, 250),
+    metaConsentimento: adsAllowed, fbp: adsAllowed?(b.fbp||''):'', fbc: fbcFinal, ip: fwd, ua: String(req.headers['user-agent'] || '').slice(0, 250),
     url: String(req.headers.referer || '').slice(0, 250),
     criadoEm: new Date().toISOString(),
   };
@@ -124,7 +126,7 @@ export default async function handler(req, res) {
   if (metodo === 'card') {
     if (st === 'aprovado') {
       try { await processarPedido(data.id); } catch (e) { console.error('liberar cartão', e); }
-      return res.status(200).json({ ok: true, id: data.id, referencia: reg.referencia, status: 'aprovado' });
+      return res.status(200).json({ ok: true, id: data.id, referencia: reg.referencia, status: 'aprovado', valor: Number(reg.valor), metaConsentimento:reg.metaConsentimento===true });
     }
     if (st === 'falhou' || ['rejected', 'failed'].includes(String(pay.status).toLowerCase())) {
       await agendarRecuperacao(reg, 'cartao'); // vale para todos os produtos e links avulsos (RECUPERACAO=0 desliga)
