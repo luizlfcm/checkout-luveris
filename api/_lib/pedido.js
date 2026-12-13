@@ -2,6 +2,7 @@
 // libera/remove acesso no Upstash. Idempotente — webhook, polling e retorno do
 // cartão podem chamar à vontade.
 import { createHash } from 'crypto';
+import { attemptCapi, enqueueCapi, transientMeta } from './capi-retry.js';
 import { metaEventsUrl, META_GRAPH_VERSION } from './meta.js';
 import { referenciaPedido } from './referencia.js';
 import { cmd, setFlag } from './redis.js';
@@ -62,18 +63,18 @@ async function anotarCapi(id, info) {
   try { await cmd(['SET', `chk_capi:${id}`, JSON.stringify({ ...info, quando: new Date().toISOString() }), 'EX', String(60 * 60 * 24 * 7)]); } catch (e) { /* só diagnóstico */ }
 }
 
-async function capiPurchase(reg, id) {
+async function capiPurchase(reg, id, eventTime) {
   const pixel = process.env[`META_PIXEL_ID_${envId(reg.produto)}`] || process.env.META_PIXEL_ID;
   const tok = process.env[`META_CAPI_TOKEN_${envId(reg.produto)}`] || process.env.META_CAPI_TOKEN;
-  if (!pixel || !tok) { console.warn('capi: pixel/token ausente', { produto: reg.produto, temPixel: !!pixel, temToken: !!tok }); await anotarCapi(id, { resultado: 'nao_enviado', motivo: 'pixel ou token ausente', temPixel: !!pixel, temToken: !!tok }); return; }
+  if (!pixel || !tok) { console.warn('capi: pixel/token ausente', { produto: reg.produto, temPixel: !!pixel, temToken: !!tok }); await anotarCapi(id, { resultado: 'nao_enviado', motivo: 'pixel ou token ausente', temPixel: !!pixel, temToken: !!tok }); return 'rejected'; }
   const sha = (v) => createHash('sha256').update(String(v).trim().toLowerCase()).digest('hex');
   const body = {
     data: [{
       event_name: 'Purchase',
-      event_time: Math.floor(Date.now() / 1000),
+      event_time: eventTime,
       event_id: `purchase_${id}`,
       action_source: 'website',
-      event_source_url: reg.url || undefined,
+      event_source_url: (()=>{try{const u=new URL(reg.url);return u.protocol==='https:'?u.origin+u.pathname:undefined}catch{return undefined}})(),
       user_data: {
         em: [sha(reg.email)],
         fbp: reg.fbp || undefined,
@@ -90,14 +91,16 @@ async function capiPurchase(reg, id) {
   if (testCode) body.test_event_code = testCode;
   try {
     const r = await fetch(metaEventsUrl(pixel, tok), {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { console.error('capi: Meta recusou o Purchase', { produto: reg.produto, status: r.status, erro: j?.error?.message }); await anotarCapi(id, { resultado: 'recusado', http: r.status, erro: j?.error?.message || '', produto: reg.produto, pixel }); }
+    if (!r.ok || Number(j?.events_received)!==1) { console.error('capi: Meta recusou o Purchase', { produto: reg.produto, status: r.status, erro: j?.error?.message }); await anotarCapi(id, { resultado: 'recusado', http: r.status, erro: j?.error?.message || '', produto: reg.produto, pixel }); }
     else { console.log('capi: Purchase enviado', { produto: reg.produto, recebidos: j?.events_received, versao: META_GRAPH_VERSION }); await anotarCapi(id, { resultado: 'enviado', recebidos: j?.events_received, produto: reg.produto, pixel, modoTeste: !!testCode }); }
+    return r.ok && Number(j?.events_received)===1 ? 'ok' : transientMeta(r.status,j) || r.ok ? 'retry' : 'rejected';
   } catch (e) {
     console.error('capi: falha de rede', e?.message);
     await anotarCapi(id, { resultado: 'erro_rede', erro: String(e?.message || e) });
+    return 'retry';
   }
 }
 
@@ -154,7 +157,10 @@ export async function processarPedido(orderId) {
     const primeira = await cmd(['SET', `chk_paid:${orderId}`, '1', 'NX', 'EX', String(60 * 60 * 24 * 90)]);
     console.log('pedido: aprovado, acesso liberado', { orderId, produto: reg.produto, flags: reg.flags, primeiraConfirmacao: !!primeira });
     // Links avulsos (compra de dentro do app, de quem já é aluno) não vão para a API de Conversões da Meta, para não distorcer a otimização dos anúncios (CAPI_AVULSOS=1 liga).
-    if (primeira && (!reg.avulso || avulsoPrincipal(reg) || process.env.CAPI_AVULSOS === '1')) await capiPurchase(reg, orderId);
+    if (!reg.avulso || avulsoPrincipal(reg) || process.env.CAPI_AVULSOS === '1') {
+      try { const result=await attemptCapi(String(orderId),reg,capiPurchase,!!primeira); if(result==='retry') await enqueueCapi(String(orderId)); }
+      catch(e){console.error('capi: fila/estado indisponível',e?.message);}
+    }
     // Recuperação de vendas: cancela lembretes pendentes e registra se esta venda foi recuperada.
     if (primeira) {
       const rc = await cancelarRecuperacao(reg.produto, reg.email, reg.avulso);
@@ -198,4 +204,12 @@ export async function processarPedido(orderId) {
     await avisarDashboard('PURCHASE_REFUNDED', orderId, reg, `chk_dashref:${orderId}`);
   }
   return { status, email: reg.email };
+}
+
+// Exclusivamente para a fila autenticada: não repete entrega ou notificações.
+export async function retryCapiPurchase(id){
+  const raw=await cmd(['GET',chaveRegistro(id)]); if(!raw||!await cmd(['GET','chk_paid:'+id]))return 'done';
+  const reg=JSON.parse(raw); if(reg.avulso&&!avulsoPrincipal(reg)&&process.env.CAPI_AVULSOS!=='1')return 'done';
+  const {ok,data}=await mpFetch('/v1/orders/'+encodeURIComponent(id)); if(!ok)return 'retry'; if(statusSimples(data)!=='aprovado')return 'done';
+  return attemptCapi(id,reg,capiPurchase);
 }

@@ -2,6 +2,9 @@
 // API de Conversões, com o MESMO event_id do pixel do navegador (o Meta deduplica).
 // O Purchase é enviado em outro ponto (pedido.js), quando o pagamento é confirmado.
 import { createHash } from 'crypto';
+import { cmd } from './_lib/redis.js';
+import { validRetry } from './_lib/capi-retry.js';
+import { retryCapiPurchase } from './_lib/pedido.js';
 import { metaEventsUrl, META_GRAPH_VERSION } from './_lib/meta.js';
 import { PRODUTOS, envId } from './_lib/produtos.js';
 
@@ -12,12 +15,22 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    if(b.capiRetry){if(!validRetry(b))return res.status(401).end();const result=await retryCapiPurchase(String(b.capiRetry));return res.status(['retry','busy'].includes(result)?503:200).end();}
+    if(process.env.VERCEL_ENV!=='production')return res.status(204).end();
     const id = String(b.produto || '');
     const p = PRODUTOS[id];
     const evento = String(b.evento || '');
     const eid = String(b.id || '');
     if (!p || !PERMITIDOS.has(evento) || !/^[A-Za-z0-9_-]{6,60}$/.test(eid)) return res.status(204).end();
 
+    // Origem pública validada e limite por IP/produto; Purchase nunca entra aqui.
+    const hostByProduct={fdl:'limpezaelucrativa.luverisgroup.com.br',ap:'formulaautopro.luverisgroup.com.br'};
+    const origins=new Set(['https://pagamento.luverisgroup.com.br',...(hostByProduct[id]?['https://'+hostByProduct[id]]:[])]);
+    let source;try{source=new URL(String(b.url||req.headers.referer||''));}catch{return res.status(204).end();}
+    if(!origins.has(source.origin)||(req.headers.origin&&!origins.has(String(req.headers.origin))))return res.status(204).end();
+    const bucket='chk_meta_rate:'+sha(String(req.headers['x-forwarded-for']||'').split(',')[0]+':'+id)+':'+Math.floor(Date.now()/60000);
+    await cmd(['SET',bucket,'0','NX','EX','120']);
+    if(Number(await cmd(['INCR',bucket]))>90)return res.status(429).end();
     const pixel = process.env[`META_PIXEL_ID_${envId(id)}`] || process.env.META_PIXEL_ID;
     const tok = process.env[`META_CAPI_TOKEN_${envId(id)}`] || process.env.META_CAPI_TOKEN;
     if (!pixel || !tok) return res.status(204).end();
@@ -37,7 +50,7 @@ export default async function handler(req, res) {
       event_time: Math.floor(Date.now() / 1000),
       event_id: eid,
       action_source: 'website',
-      event_source_url: String(b.url || req.headers.referer || '').slice(0, 300) || undefined,
+      event_source_url: (source.origin+source.pathname).slice(0,300),
       user_data: user,
     };
     const valor = Number(b.valor);
@@ -49,7 +62,7 @@ export default async function handler(req, res) {
     if (testCode) body.test_event_code = testCode;
 
     const r = await fetch(metaEventsUrl(pixel, tok), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -60,6 +73,7 @@ export default async function handler(req, res) {
     }
   } catch (e) {
     console.error('capi evento: falha', e?.message);
+    if(req.body?.capiRetry || (typeof req.body==='string' && req.body.includes('capiRetry')))return res.status(503).end();
   }
   return res.status(204).end();
 }
